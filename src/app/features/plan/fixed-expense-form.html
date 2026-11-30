@@ -1,0 +1,61 @@
+<form class="expense-form" (submit)="onSubmit($event)">
+  <div class="form-grid">
+    <label class="field">
+      Concepto
+      <input class="input" placeholder="Alquiler" [formField]="expenseForm.name" />
+    </label>
+    <label class="field">
+      Importe (€)
+      <input
+        class="input"
+        inputmode="decimal"
+        placeholder="0,00"
+        [class.invalid]="expenseForm.amount().touched() && expenseForm.amount().invalid()"
+        [formField]="expenseForm.amount"
+      />
+    </label>
+    <label class="field">
+      Día de cobro
+      <input
+        class="input"
+        type="number"
+        [class.invalid]="expenseForm.chargeDay().invalid()"
+        [formField]="expenseForm.chargeDay"
+      />
+    </label>
+    <label class="field">
+      Periodicidad
+      <select class="select" [formField]="expenseForm.periodicity">
+        @for (p of periodicities; track p[0]) {
+          <option [value]="p[0]">{{ p[1] }}</option>
+        }
+      </select>
+    </label>
+    @if (expenseForm.periodicity().value() !== 'monthly') {
+      <label class="field">
+        {{ expenseForm.periodicity().value() === 'yearly' ? 'Mes del cargo' : 'Primer mes' }}
+        <select class="select" [formField]="expenseForm.anchorMonth">
+          @for (m of months; track m.value) {
+            <option [value]="m.value">{{ m.label }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label class="field">
+      Recordatorio
+      <select class="select" [formField]="expenseForm.reminder">
+        <option value="default">Por defecto</option>
+        @for (r of reminders; track r.value) {
+          <option [value]="r.value">{{ r.label }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
+    <p class="muted small hint">En los meses más cortos se cobrará el último día.</p>
+  }
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancelar</button>
+    <button type="submit" class="btn btn-primary">{{ expense() ? 'Guardar' : 'Añadir' }}</button>
+  </div>
+</form>

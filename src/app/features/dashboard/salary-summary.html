@@ -1,0 +1,61 @@
+<section class="card hero" aria-labelledby="salary-label">
+  <p id="salary-label" class="section-title">Sueldo · {{ store.period() | monthLabel }}</p>
+
+  @if (editing()) {
+    <form class="salary-edit" (submit)="$event.preventDefault(); save()">
+      <input
+        #salaryInput
+        class="input salary-input"
+        [class.invalid]="invalid()"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-label="Sueldo mensual en euros"
+        [value]="draft()"
+        (input)="draft.set(salaryInput.value)"
+        (keydown.escape)="cancel()"
+      />
+      <button type="submit" class="btn btn-primary" [disabled]="invalid()">Guardar</button>
+      <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
+    </form>
+  } @else {
+    <button type="button" class="salary" (click)="startEdit()" aria-label="Editar sueldo">
+      <span class="amount">{{ store.salaryCents() | money }}</span>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 20h4L19 9l-4-4L4 16z" />
+      </svg>
+    </button>
+  }
+
+  <div class="bar" role="img" aria-label="Reparto del sueldo">
+    <span class="seg fixed" [style.width]="bar().fixed"></span>
+    <span class="seg savings" [style.width]="bar().savings"></span>
+    <span class="seg leisure" [style.width]="bar().leisure"></span>
+  </div>
+
+  <dl class="buckets">
+    <div>
+      <dt><span class="key fixed"></span>Gastos fijos</dt>
+      <dd class="amount">{{ store.fixedCents() | money }}</dd>
+    </div>
+    <div>
+      <dt><span class="key savings"></span>Ahorro</dt>
+      <dd class="amount">{{ store.savingsCents() | money }}</dd>
+    </div>
+    <div>
+      <dt><span class="key leisure"></span>Ocio restante</dt>
+      <dd class="amount" [class.negative]="store.leisureRemainingCents() < 0">
+        {{ store.leisureRemainingCents() | money }}
+      </dd>
+      <dd class="muted small">de {{ store.leisureBudgetCents() | money }}</dd>
+    </div>
+  </dl>
+</section>

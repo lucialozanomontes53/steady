@@ -1,0 +1,36 @@
+.expense {
+  flex-wrap: wrap;
+}
+
+.expense.inactive .grow,
+.expense.inactive .amount {
+  opacity: 0.45;
+}
+
+.expense .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.add {
+  width: 100%;
+  margin-top: 12px;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.new-form {
+  display: block;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.compact {
+  width: auto;
+  min-height: 36px;
+}
+
+.block {
+  display: block;
+}

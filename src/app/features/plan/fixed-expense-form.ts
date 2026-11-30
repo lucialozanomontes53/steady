@@ -1,0 +1,92 @@
+import { Component, effect, input, output, signal } from '@angular/core';
+import { FormField, form, max, min, required, submit, validate } from '@angular/forms/signals';
+import {
+  FixedExpense,
+  Periodicity,
+  REMINDER_OFFSETS,
+  ReminderOffset,
+} from '../../core/models/finance.models';
+import { NewFixedExpense } from '../../core/state/finance.store';
+import { monthName } from '../../core/utils/date.utils';
+import { centsToInput, parseEuroInput } from '../../core/utils/money';
+import { PERIODICITY_LABEL, reminderLabel } from '../../shared/ui/labels';
+
+interface ExpenseDraft {
+  name: string;
+  amount: string;
+  chargeDay: number;
+  periodicity: Periodicity;
+  anchorMonth: string;
+  reminder: string;
+}
+
+/** Formulario de alta/edición de un gasto fijo (Signal Forms). */
+@Component({
+  selector: 'app-fixed-expense-form',
+  imports: [FormField],
+  templateUrl: './fixed-expense-form.html',
+})
+export class FixedExpenseForm {
+  /** Gasto a editar; `null` para crear uno nuevo. */
+  readonly expense = input<FixedExpense | null>(null);
+  /** Mes que se propone como referencia para trimestrales/anuales. */
+  readonly defaultMonth = input(1);
+  readonly saved = output<NewFixedExpense>();
+  readonly cancelled = output<void>();
+
+  protected readonly periodicities = Object.entries(PERIODICITY_LABEL) as [Periodicity, string][];
+  protected readonly months = Array.from({ length: 12 }, (_, i) => ({
+    value: String(i + 1),
+    label: monthName(i + 1),
+  }));
+  protected readonly reminders = REMINDER_OFFSETS.map((d) => ({
+    value: String(d),
+    label: reminderLabel(d),
+  }));
+
+  private readonly model = signal<ExpenseDraft>(this.toDraft(null));
+
+  protected readonly expenseForm = form(this.model, (path) => {
+    required(path.name, { message: 'Ponle un nombre' });
+    required(path.chargeDay);
+    min(path.chargeDay, 1);
+    max(path.chargeDay, 31);
+    validate(path.amount, ({ value }) => {
+      const cents = parseEuroInput(value());
+      return cents && cents > 0 ? null : { kind: 'amount', message: 'Importe no válido' };
+    });
+  });
+
+  constructor() {
+    // Carga el gasto en el formulario cuando cambia la entrada.
+    effect(() => this.model.set(this.toDraft(this.expense())));
+  }
+
+  protected async onSubmit(event: Event): Promise<void> {
+    event.preventDefault();
+    await submit(this.expenseForm, async () => {
+      const d = this.model();
+      this.saved.emit({
+        name: d.name.trim(),
+        amountCents: parseEuroInput(d.amount) ?? 0,
+        chargeDay: Math.round(d.chargeDay),
+        periodicity: d.periodicity,
+        anchorMonth: Number(d.anchorMonth),
+        active: this.expense()?.active ?? true,
+        reminderDays: d.reminder === 'default' ? null : (Number(d.reminder) as ReminderOffset),
+      });
+      return undefined;
+    });
+  }
+
+  private toDraft(e: FixedExpense | null): ExpenseDraft {
+    return {
+      name: e?.name ?? '',
+      amount: e ? centsToInput(e.amountCents) : '',
+      chargeDay: e?.chargeDay ?? 1,
+      periodicity: e?.periodicity ?? 'monthly',
+      anchorMonth: String(e?.anchorMonth ?? this.defaultMonth()),
+      reminder: e?.reminderDays == null ? 'default' : String(e.reminderDays),
+    };
+  }
+}
