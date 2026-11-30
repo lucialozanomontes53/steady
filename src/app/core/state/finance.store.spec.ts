@@ -188,6 +188,43 @@ describe('FinanceStore', () => {
     TestBed.tick();
     expect(repo.saved?.salaryCents).toBe(150000);
   });
+
+  describe('Futuras compras', () => {
+    const item = { url: null, note: '', priority: 'normal' } as const;
+
+    it('ordena por prioridad y suma solo lo pendiente', () => {
+      store.addPurchase({ ...item, name: 'Lámpara', priceCents: 3000 });
+      store.addPurchase({ ...item, name: 'Abrigo', priceCents: 9000, priority: 'high' });
+      store.addPurchase({ ...item, name: 'Libro', priceCents: 1500, priority: 'low' });
+
+      expect(store.purchasesPending().map((p) => p.name)).toEqual(['Abrigo', 'Lámpara', 'Libro']);
+      expect(store.purchasesPendingCents()).toBe(13500);
+
+      store.markPurchased(store.purchasesPending()[0].id);
+      expect(store.purchasesPendingCents()).toBe(4500);
+      expect(store.purchasesDone()[0]).toMatchObject({ name: 'Abrigo', purchasedOn: '2026-11-30' });
+    });
+
+    it('al comprarla puede restarla del ocio y deshacerlo', () => {
+      store.setSalary(100000);
+      const p = store.addPurchase({ ...item, name: 'Auriculares', priceCents: 5000 });
+      const before = store.leisureRemainingCents();
+
+      store.markPurchased(p.id, true);
+      expect(store.leisureRemainingCents()).toBe(before - 5000);
+      expect(store.leisure()[0].concept).toBe('Auriculares');
+
+      store.unmarkPurchased(p.id);
+      expect(store.leisureRemainingCents()).toBe(before);
+      expect(store.purchasesPending()).toHaveLength(1);
+    });
+
+    it('solo marcar no toca el ocio', () => {
+      const p = store.addPurchase({ ...item, name: 'Taza', priceCents: 800 });
+      store.markPurchased(p.id);
+      expect(store.leisure()).toHaveLength(0);
+    });
+  });
 });
 
 describe('FinanceStore · carga por usuario', () => {

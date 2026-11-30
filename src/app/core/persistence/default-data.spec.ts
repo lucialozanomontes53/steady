@@ -19,4 +19,9 @@ describe('normalizeData', () => {
     );
     expect(data?.receivables[0]).toMatchObject({ dueDate: null, payments: [] });
   });
+
+  it('añade la lista de compras a los datos guardados antes de existir', () => {
+    const { purchases: _omitida, ...antiguos } = createDefaultData('2026-11-30');
+    expect(normalizeData(antiguos, '2026-11-30')?.purchases).toEqual([]);
+  });
 });

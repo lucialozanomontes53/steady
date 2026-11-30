@@ -115,6 +115,30 @@ export interface ReceivableView extends Receivable {
   dueInDays: number | null;
 }
 
+/** Prioridad de una compra pendiente. */
+export type PurchasePriority = 'high' | 'normal' | 'low';
+
+/**
+ * Algo que quiero comprar más adelante. Es una lista aparte: no toca los cubos del mes
+ * salvo que, al comprarlo, se apunte como gasto de ocio.
+ */
+export interface PlannedPurchase {
+  id: string;
+  name: string;
+  /** Precio aproximado. */
+  priceCents: number;
+  /** Enlace a la tienda (solo http/https), o `null`. */
+  url: string | null;
+  note: string;
+  priority: PurchasePriority;
+  /** Cuándo se apuntó (para ordenar). */
+  addedOn: IsoDate;
+  /** Fecha en que se compró; `null` = pendiente. */
+  purchasedOn: IsoDate | null;
+  /** Gasto de ocio creado al comprarlo (para quitarlo si se deshace). */
+  leisureId: string | null;
+}
+
 export interface Settings {
   defaultReminderDays: ReminderOffset;
   notificationsEnabled: boolean;
@@ -132,6 +156,8 @@ export interface SteadyData {
   history: MonthSnapshot[];
   /** Dinero que me deben (no se reinicia con "Nuevo mes"). */
   receivables: Receivable[];
+  /** Futuras compras (no se reinicia con "Nuevo mes"). */
+  purchases: PlannedPurchase[];
 }
 
 /** Cargo concreto de un gasto fijo en una fecha. */
