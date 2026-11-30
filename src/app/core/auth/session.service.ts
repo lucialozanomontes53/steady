@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FinanceStore } from '../state/finance.store';
 import { AuthService } from './auth.service';
+import { takeReturnUrl } from './return-url';
 
 /**
  * Une la sesión con los datos: al entrar carga los datos de ese usuario y al
@@ -21,7 +22,8 @@ export class SessionService {
     this.auth.onUserChange(async (userId) => {
       if (userId) {
         await this.store.init();
-        if (this.router.url.startsWith('/entrar')) await this.router.navigateByUrl('/');
+        // Tras entrar: Resumen, o la sección que se intentaba abrir.
+        await this.router.navigateByUrl(takeReturnUrl(), { replaceUrl: true });
       } else {
         await this.store.reset();
         await this.router.navigateByUrl('/entrar');

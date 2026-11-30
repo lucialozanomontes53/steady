@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, required, submit, validate } from '@angular/forms/signals';
 import { AuthResult, AuthService } from '../../core/auth/auth.service';
+import { rememberReturnUrl, takeReturnUrl } from '../../core/auth/return-url';
 
 type Mode = 'signin' | 'signup';
 
@@ -50,9 +51,14 @@ export class Login {
 
   protected async google(): Promise<void> {
     this.reset('google');
-    const result = await this.auth.signInWithGoogle();
+    // Google vuelve directamente a la sección que se intentaba abrir (o al Resumen).
+    const returnPath = takeReturnUrl();
+    const result = await this.auth.signInWithGoogle(returnPath);
     // Si va bien, el navegador se va a Google: solo volvemos aquí con error.
-    if (!result.ok) this.finish(result);
+    if (!result.ok) {
+      rememberReturnUrl(returnPath);
+      this.finish(result);
+    }
   }
 
   protected async onSubmit(event: Event): Promise<void> {

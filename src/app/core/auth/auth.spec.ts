@@ -12,7 +12,7 @@ describe('guards de acceso', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: { status } }],
     });
-    return TestBed.runInInjectionContext(() => guard({} as never, {} as never));
+    return TestBed.runInInjectionContext(() => guard({} as never, { url: '/' } as never));
   }
 
   it('sin sesión manda a /entrar', () => {
@@ -97,5 +97,36 @@ describe('AuthService', () => {
       message: 'Correo o contraseña incorrectos.',
     });
     expect(authErrorMessage({ code: 'lo_que_sea', message: '' })).toContain('Inténtalo');
+  });
+});
+
+describe('ruta de vuelta tras iniciar sesión', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('vuelve a la sección que se intentaba abrir y solo una vez', async () => {
+    const { rememberReturnUrl, takeReturnUrl } = await import('./return-url');
+    rememberReturnUrl('/calendario');
+    expect(takeReturnUrl()).toBe('/calendario');
+    expect(takeReturnUrl()).toBe('/');
+  });
+
+  it('por defecto va al Resumen y no acepta rutas externas', async () => {
+    const { rememberReturnUrl, takeReturnUrl } = await import('./return-url');
+    expect(takeReturnUrl()).toBe('/');
+    rememberReturnUrl('//otra-web.com');
+    rememberReturnUrl('/entrar');
+    expect(takeReturnUrl()).toBe('/');
+  });
+
+  it('el guard recuerda la sección al mandar a /entrar', async () => {
+    const { takeReturnUrl } = await import('./return-url');
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { status: signal<AuthStatus>('signed-out') } },
+      ],
+    });
+    TestBed.runInInjectionContext(() => authGuard({} as never, { url: '/plan' } as never));
+    expect(takeReturnUrl()).toBe('/plan');
   });
 });

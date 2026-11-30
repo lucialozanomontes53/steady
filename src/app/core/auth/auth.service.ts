@@ -52,11 +52,12 @@ export class AuthService {
     this.listeners.push(fn);
   }
 
-  async signInWithGoogle(): Promise<AuthResult> {
+  /** `returnPath`: ruta de la app a la que vuelve Google (Resumen por defecto). */
+  async signInWithGoogle(returnPath = '/'): Promise<AuthResult> {
     if (!this.client) return disabled();
     const { error } = await this.client.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${location.origin}/` },
+      options: { redirectTo: `${location.origin}${returnPath}` },
     });
     // Si va bien, el navegador ya se está yendo a Google.
     return error ? fail(error) : { ok: true };
