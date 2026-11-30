@@ -1,0 +1,37 @@
+import { SCHEMA_VERSION, SteadyData } from '../models/finance.models';
+import { monthKeyOf } from '../utils/date.utils';
+
+/** Estado inicial de una instalación nueva. */
+export function createDefaultData(today: string): SteadyData {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    salaryCents: 0,
+    fixedExpenses: [],
+    savings: { mode: 'percent', percent: 10, amountCents: 0 },
+    settings: { defaultReminderDays: 3, notificationsEnabled: false },
+    currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
+    history: [],
+  };
+}
+
+/**
+ * Normaliza datos leídos de fuera (localStorage, import JSON, servidor):
+ * rellena campos que falten con valores por defecto. Aquí irán las migraciones
+ * cuando `schemaVersion` suba.
+ */
+export function normalizeData(raw: unknown, today: string): SteadyData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const data = raw as Partial<SteadyData>;
+  if (data.schemaVersion !== SCHEMA_VERSION) return null;
+  const defaults = createDefaultData(today);
+  return {
+    ...defaults,
+    ...data,
+    savings: { ...defaults.savings, ...data.savings },
+    settings: { ...defaults.settings, ...data.settings },
+    currentMonth: { ...defaults.currentMonth, ...data.currentMonth },
+    fixedExpenses: Array.isArray(data.fixedExpenses) ? data.fixedExpenses : [],
+    history: Array.isArray(data.history) ? data.history : [],
+    schemaVersion: SCHEMA_VERSION,
+  };
+}
