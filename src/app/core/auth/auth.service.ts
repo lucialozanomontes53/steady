@@ -23,6 +23,28 @@ export class AuthService {
   readonly user = computed<User | null>(() => this.session()?.user ?? null);
   readonly userId = computed(() => this.user()?.id ?? null);
   readonly email = computed(() => this.user()?.email ?? '');
+  /** Nombre visible: el que puso el usuario o el que trae Google. Solo para mostrar. */
+  readonly displayName = computed(() => {
+    const meta = this.user()?.user_metadata ?? {};
+    return String(meta['display_name'] ?? meta['full_name'] ?? meta['name'] ?? '').trim();
+  });
+  /** Foto de perfil de Google, si la hay. */
+  readonly avatarUrl = computed(() => {
+    const meta = this.user()?.user_metadata ?? {};
+    const url = meta['avatar_url'] ?? meta['picture'];
+    return typeof url === 'string' && url.startsWith('https://') ? url : null;
+  });
+  /** Cómo entra: 'google', 'email'… */
+  readonly providers = computed<string[]>(() => {
+    const app = this.user()?.app_metadata ?? {};
+    const list = app['providers'];
+    return Array.isArray(list)
+      ? list.map(String)
+      : app['provider']
+        ? [String(app['provider'])]
+        : [];
+  });
+  readonly createdAt = computed(() => this.user()?.created_at ?? null);
   readonly status = computed<AuthStatus>(() => {
     if (!this.enabled) return 'disabled';
     if (!this.initialized()) return 'loading';
@@ -79,6 +101,19 @@ export class AuthService {
     if (error) return fail(error);
     // Con la confirmación por correo activada no hay sesión hasta pulsar el enlace.
     return { ok: true, needsConfirmation: !data.session };
+  }
+
+  /** Cambia el nombre visible (se guarda en los metadatos del usuario). */
+  async updateDisplayName(name: string): Promise<AuthResult> {
+    if (!this.client) return disabled();
+    const { data, error } = await this.client.auth.updateUser({
+      data: { display_name: name.trim() },
+    });
+    if (error) return fail(error);
+    // Refleja el cambio al momento sin esperar al evento de Supabase.
+    const session = this.session();
+    if (session && data.user) this.session.set({ ...session, user: data.user });
+    return { ok: true };
   }
 
   async signOut(): Promise<void> {
