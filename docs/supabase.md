@@ -54,3 +54,22 @@ Para probar en local: copia `.env.example` a `.env`, rellénalo y `npm start`.
   seguidos (600 ms). Si la lectura falla no se guarda nada, para no pisar datos.
 - **Migración**: la primera vez que entras, si no tienes datos en la nube y sí en este
   navegador, se suben y se borran del navegador.
+
+## Redes que bloquean supabase.co (Safari en iPhone, algunas operadoras)
+
+En algunas redes (bloqueos de IPs de Cloudflare en España) o con el Relay privado de
+iCloud, el navegador no consigue conectar con `*.supabase.co`. Para que no haga falta:
+
+- **API por el propio dominio**: en Vercel, `vercel.json` reenvía `/sb/*` a Supabase y la
+  app usa `https://<dominio>/sb` como URL (se activa sola en Vercel; en local, con
+  `SUPABASE_PROXY=1`). La sesión se guarda con la misma clave que antes.
+- **Google sin redirección**: el botón oficial de Google (Google Identity Services) da un
+  *ID token* en la propia página y Supabase lo valida con `signInWithIdToken`. Si el script
+  de Google no carga, se vuelve al acceso por redirección.
+  - En Google Cloud → Clients → tu cliente web → **Authorized JavaScript origins**:
+    `https://steady-vert-chi.vercel.app`, el dominio de las previews que uses,
+    `http://localhost` y `http://localhost:4200`.
+  - El ID de cliente (público) está en `supabase.client.ts`; se puede cambiar con `GOOGLE_CLIENT_ID`.
+- **Enlaces de los correos** (opcional): en Supabase → Authentication → Emails → *Confirm signup*,
+  cambia `{{ .ConfirmationURL }}` por
+  `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email`. La app valida el enlace sin pasar por supabase.co.
