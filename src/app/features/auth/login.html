@@ -6,18 +6,20 @@
   </div>
 
   <div class="card stack">
-    <!-- Botón oficial de Google (ID token en la página, sin pasar por supabase.co). -->
-    <div
-      #googleBtn
-      class="google-host"
-      [class.hidden]="googleMode() !== 'gis'"
-      [attr.aria-busy]="busy() === 'google'"
-    ></div>
-    @if (googleMode() === 'loading') {
-      <div class="google-placeholder" aria-hidden="true"></div>
-    }
-    @if (googleMode() === 'redirect') {
-      <button type="button" class="btn google" [disabled]="busy() !== null" (click)="google()">
+    <!--
+      Nuestro botón de siempre. Con Google Identity cargado, encima va el botón oficial
+      de Google, invisible: recibe el clic y da el ID token sin pasar por supabase.co.
+      Si no carga, nuestro botón hace el acceso clásico por redirección.
+    -->
+    <div class="google-wrap" [class.gis]="googleMode() === 'gis'">
+      <button
+        type="button"
+        class="btn google"
+        [disabled]="busy() !== null || googleMode() === 'loading'"
+        [attr.tabindex]="googleMode() === 'gis' ? -1 : null"
+        [attr.aria-hidden]="googleMode() === 'gis' ? true : null"
+        (click)="google()"
+      >
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
           <path
             fill="#FFC107"
@@ -38,7 +40,8 @@
         </svg>
         {{ busy() === 'google' ? 'Abriendo Google…' : 'Continuar con Google' }}
       </button>
-    }
+      <div #googleBtn class="google-host" [attr.aria-busy]="busy() === 'google'"></div>
+    </div>
     @if (busy() === 'google' && googleMode() === 'gis') {
       <p class="small muted center" role="status">Entrando con Google…</p>
     }
