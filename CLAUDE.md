@@ -30,15 +30,25 @@ con cuenta atrás y recordatorios.
 | PR | Fecha | Qué |
 |----|-------|-----|
 | #1 | 2026-11-30 | Base de la app: Resumen, Plan, Calendario, modo oscuro, `FinanceStore` con signals y persistencia local. |
+| #4 | 2026-11-30 | Cuentas con Supabase Auth (Google y correo), datos por usuario en Supabase con RLS, migración desde localStorage, pantallas `/entrar` y `/perfil`. |
 
 ## Comandos
 
 ```bash
-npm start              # ng serve en http://localhost:4200
+npm start              # ng serve en http://localhost:4200 (lee `.env` si existe)
 npm test               # Vitest (ng test)
 npx ng test --watch=false
 npm run build          # build de producción en dist/steady
+npm run env            # regenera src/environments/runtime-env.ts (lo hacen start/build/test)
 ```
+
+## Despliegue y configuración
+
+- Vercel (proyecto `luu52/steady`): cada rama tiene preview; `vercel.json` fija `npm run build` y el rewrite SPA.
+- Variables (Production **y** Preview): `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (claves públicas). Se leen en el build con `scripts/set-env.mjs`; sin ellas la app arranca en **modo local** (sin cuentas). Tras cambiarlas hay que redesplegar.
+- Supabase: proyecto `nvhtyxqzlbafetvaooma`. Esquema en `supabase/migrations/`. Guía paso a paso (Google OAuth, Redirect URLs, Vercel) en `docs/supabase.md`.
+- En Supabase → URL Configuration, cada dominio desde el que se entra (producción, previews, localhost) debe estar en *Redirect URLs*; si no, Google devuelve a la *Site URL*.
+- La consola del navegador dice al arrancar si la app está en modo cuentas o local (`Steady: …`).
 
 ## Estructura
 
@@ -48,8 +58,15 @@ src/app/
     models/finance.models.ts        # Tipos del dominio (SteadyData y compañía)
     persistence/
       finance-repository.ts         # Contrato abstracto (async) de persistencia
-      local-storage.repository.ts   # Implementación actual (clave `steady.data`)
+      local-storage.repository.ts   # Modo local (clave `steady.data`)
+      supabase.repository.ts        # Una fila por usuario en `steady_data`, escrituras agrupadas (600 ms)
       default-data.ts               # Datos iniciales + normalización/migraciones
+    auth/
+      supabase.client.ts            # Token SUPABASE (cliente o null) + `supabaseConfigured`
+      auth.service.ts               # Sesión como signals, Google / correo, nombre y foto
+      session.service.ts            # Carga datos al entrar, vacía la app al salir
+      auth.guards.ts                # authGuard / guestGuard
+      return-url.ts                 # Sección a la que volver tras entrar (sessionStorage)
     state/finance.store.ts          # FinanceStore: única fuente de verdad
     services/
       clock.service.ts              # signal `today`, se refresca a medianoche y al volver a la pestaña
@@ -60,12 +77,14 @@ src/app/
     dashboard/                      # Resumen: sueldo, cubos, próximos cargos, ocio, Nuevo mes
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
     calendar/                       # Cuadrícula mensual + lista de próximos cargos
+    auth/                           # /entrar: Google o correo (entrar / crear cuenta)
+    profile/                        # /perfil: foto, nombre, cuenta, tema, cerrar sesión
   shared/
     pipes/                          # money, monthLabel, shortDate
     ui/                             # upcoming-list, alert-list, labels
 ```
 
-Rutas (lazy): `/` Resumen, `/plan`, `/calendario`.
+Rutas (lazy): `/entrar` (sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/perfil`.
 
 ## Modelo de datos (resumen)
 
@@ -80,10 +99,14 @@ Rutas (lazy): `/` Resumen, `/plan`, `/calendario`.
 
 - **Cálculos derivados nunca se guardan**: balances, cuenta atrás y alertas son `computed` en `FinanceStore`.
 - **Gastos fijos del mes = cargos que caen en ese mes** (un anual solo cuenta el mes en que se cobra). La provisión mensual de anuales llegará como extra.
-- **Persistencia intercambiable**: el store solo conoce `FinanceRepository`. Para Supabase basta con otra implementación en `app.config.ts`. Los datos se cargan con `provideAppInitializer` antes de pintar.
+- **Persistencia intercambiable**: el store solo conoce `FinanceRepository`; `app.config.ts` elige Supabase o localStorage según haya configuración. `SessionService.start()` (en `provideAppInitializer`) recupera la sesión y carga los datos antes de pintar.
+- **Cuentas obligatorias** con Supabase configurado (sin modo invitado). Datos en `steady_data` (`user_id` + `data jsonb`) con RLS por `auth.uid()`; el formato es el mismo `SteadyData` y se valida con `normalizeData`.
+- **Si la carga falla no se guarda nada** (banner con "Reintentar"), para no pisar datos buenos con los de por defecto.
+- **Migración**: en el primer acceso sin fila en la nube se suben los datos del navegador y luego se borran de él.
+- **Perfil**: el nombre se guarda en `user_metadata.display_name` (solo para mostrar, nunca para permisos); foto y nombre de Google se leen también de las identidades vinculadas.
 - **Nuevo mes**: guarda una foto en `history`, reinicia el ocio y mantiene plantilla, sueldo y ahorro. Si el mes natural cambia, el Resumen lo sugiere con un banner.
 - **Recordatorios**: banners discretos dentro de la app (descartables) + notificaciones nativas opcionales con permiso explícito. Solo avisan con la app abierta (avisos con la app cerrada requerirían push + servidor).
-- **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo, se guarda aparte de los datos financieros.
+- **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
 - Confirmaciones en línea (sin `confirm()` ni popups).
 
@@ -91,10 +114,11 @@ Rutas (lazy): `/` Resumen, `/plan`, `/calendario`.
 
 Hecho:
 - [x] Base (PR #1, mergeado el 2026-11-30): sueldo, gastos fijos con día/periodicidad, ahorro % / €, ocio, próximos cargos con cuenta atrás, calendario mensual, recordatorios, alertas de exceso, Nuevo mes, modo oscuro, persistencia local.
+- [x] Cuentas (PR #4, mergeado el 2026-11-30): Supabase Auth con Google y correo, datos por usuario con RLS, migración desde localStorage, perfil y cerrar sesión.
 
 Siguiente (elegido por Lu):
 - [ ] Historial de meses (UI sobre `history`).
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
 - [ ] Marcar cargos como pagados (usa `currentMonth.paidCharges`).
 - [ ] Exportar / importar JSON (validar con `normalizeData`).
-- [ ] Fase 2: Supabase (auth + `SupabaseFinanceRepository`).
+- [ ] Cuenta: recuperar / cambiar contraseña y borrar cuenta.
