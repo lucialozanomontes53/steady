@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/sb/:path*",
+      "destination": "https://nvhtyxqzlbafetvaooma.supabase.co/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

@@ -72,6 +72,7 @@ export class AuthService {
   /** Recupera la sesión (y canjea la vuelta de Google si la hay). Se llama al arrancar. */
   async init(): Promise<void> {
     if (!this.client || this.initialized()) return;
+    await this.verifyEmailLink();
     const { data } = await this.client.auth.getSession();
     this.session.set(data.session);
     this.initialized.set(true);
@@ -83,6 +84,26 @@ export class AuthService {
       // Diferido: Supabase pide no llamar a su API dentro de este callback.
       if (before !== after) setTimeout(() => this.listeners.forEach((fn) => fn(after)));
     });
+  }
+
+  /**
+   * Enlaces de confirmación de correo que apuntan a la app (`?token_hash=…&type=…`)
+   * en lugar de a supabase.co: se validan aquí y se limpia la dirección.
+   */
+  private async verifyEmailLink(): Promise<void> {
+    if (!this.client || typeof location === 'undefined') return;
+    const url = new URL(location.href);
+    const tokenHash = url.searchParams.get('token_hash');
+    const type = url.searchParams.get('type');
+    if (!tokenHash || !type) return;
+    const { error } = await this.client.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type as 'email' | 'signup' | 'recovery' | 'invite' | 'magiclink' | 'email_change',
+    });
+    if (error) console.error('Steady: el enlace de confirmación no es válido o ha caducado', error);
+    url.searchParams.delete('token_hash');
+    url.searchParams.delete('type');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
   }
 
   /** Avisa cuando entra, sale o cambia el usuario (no en cada refresco del token). */
@@ -98,6 +119,17 @@ export class AuthService {
       options: { redirectTo: `${location.origin}${returnPath}` },
     });
     // Si va bien, el navegador ya se está yendo a Google.
+    return error ? fail(error) : { ok: true };
+  }
+
+  /** Google sin redirección: ID token del botón de Google, validado por Supabase. */
+  async signInWithGoogleIdToken(idToken: string, nonce: string): Promise<AuthResult> {
+    if (!this.client) return disabled();
+    const { error } = await this.client.auth.signInWithIdToken({
+      provider: 'google',
+      token: idToken,
+      nonce,
+    });
     return error ? fail(error) : { ok: true };
   }
 

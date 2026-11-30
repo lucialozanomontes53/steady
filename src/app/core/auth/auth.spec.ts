@@ -49,6 +49,7 @@ describe('AuthService', () => {
           listener = fn;
           return { data: { subscription: { unsubscribe() {} } } };
         },
+        signInWithIdToken: vi.fn(async () => ({ data: {}, error: null })),
         signUp: vi.fn(async () => ({ data: { session: null }, error: null })),
         signInWithPassword: vi.fn(async () => ({
           data: {},
@@ -122,6 +123,16 @@ describe('AuthService', () => {
     await expect(auth.signUp('a@b.es', '12345678')).resolves.toEqual({
       ok: true,
       needsConfirmation: true,
+    });
+  });
+
+  it('entra con el ID token de Google y su nonce', async () => {
+    const { auth, client } = setup(null);
+    await expect(auth.signInWithGoogleIdToken('tok', 'n1')).resolves.toEqual({ ok: true });
+    expect(client.auth.signInWithIdToken).toHaveBeenCalledWith({
+      provider: 'google',
+      token: 'tok',
+      nonce: 'n1',
     });
   });
 
