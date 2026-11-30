@@ -1,0 +1,141 @@
+<article class="legal">
+  <a routerLink="/" class="back small muted">← Volver a Steady</a>
+
+  @switch (doc()) {
+    @case ('privacidad') {
+      <h1>Política de privacidad</h1>
+      <p class="muted small">Última actualización: {{ legal.updated }}</p>
+
+      <p>
+        Steady es una app personal para organizar tu sueldo, tus gastos fijos, tu ahorro y tu ocio.
+        Esta página explica qué datos guarda, para qué y cómo puedes borrarlos. Resumen:
+        <strong
+          >solo guardamos lo necesario para que la app funcione, no lo vendemos ni lo usamos para
+          publicidad.</strong
+        >
+      </p>
+
+      <h2>Responsable</h2>
+      <p>
+        {{ legal.owner }}. Contacto:
+        <a [href]="'mailto:' + legal.contactEmail">{{ legal.contactEmail }}</a>.
+      </p>
+
+      <h2>Qué datos guardamos</h2>
+      <ul>
+        <li>
+          <strong>Datos de tu cuenta:</strong> correo electrónico y, si entras con Google, tu nombre
+          y tu foto de perfil tal como los comparte Google. Si usas correo y contraseña, la
+          contraseña se guarda cifrada y nunca la vemos.
+        </li>
+        <li>
+          <strong>Datos que tú introduces:</strong> sueldo, gastos fijos, ahorro, gastos de ocio,
+          recordatorios e historial de meses.
+        </li>
+        <li>
+          <strong>En tu navegador:</strong> la sesión iniciada, el tema elegido y qué recordatorios
+          ya te hemos avisado. No usamos cookies de publicidad ni de analítica.
+        </li>
+      </ul>
+
+      <h2>Para qué los usamos</h2>
+      <p>
+        Únicamente para darte el servicio: identificarte, guardar tus datos y mostrártelos en
+        cualquier dispositivo. La base legal es la prestación del servicio que solicitas al crear la
+        cuenta (art. 6.1.b del RGPD). No hacemos perfiles, no enviamos publicidad y no compartimos
+        tus datos con nadie para fines propios.
+      </p>
+
+      <h2>Con quién se comparten</h2>
+      <p>Solo con los proveedores técnicos imprescindibles, que actúan por cuenta de Steady:</p>
+      <ul>
+        <li>
+          <strong>Supabase</strong>: autenticación y base de datos. Los datos se alojan en la Unión
+          Europea (Estocolmo).
+        </li>
+        <li><strong>Vercel</strong>: aloja la web.</li>
+        <li>
+          <strong>Google</strong>: solo si eliges entrar con Google, para confirmar tu identidad.
+          Steady no accede a tu correo, contactos ni a ningún otro dato de tu cuenta de Google.
+        </li>
+      </ul>
+
+      <h2>Seguridad</h2>
+      <p>
+        Las conexiones van cifradas (HTTPS) y la base de datos aplica reglas por usuario: cada
+        cuenta solo puede leer y modificar sus propios datos.
+      </p>
+
+      <h2>Cuánto tiempo</h2>
+      <p>
+        Mientras tengas la cuenta. Si la borras, se eliminan tu cuenta y todos tus datos
+        financieros.
+      </p>
+
+      <h2>Tus derechos y cómo borrar la cuenta</h2>
+      <p>
+        Puedes pedir acceso, corrección, copia, oposición o borrado de tus datos escribiendo a
+        <a [href]="'mailto:' + legal.contactEmail">{{ legal.contactEmail }}</a> desde el correo de
+        tu cuenta. Lo atenderemos en un plazo máximo de un mes. Si no estás conforme, puedes
+        reclamar ante la Agencia Española de Protección de Datos (<a
+          href="https://www.aepd.es"
+          target="_blank"
+          rel="noopener"
+          >aepd.es</a
+        >).
+      </p>
+
+      <h2>Cambios</h2>
+      <p>
+        Si cambia algo importante, lo indicaremos en la app y actualizaremos la fecha de esta
+        página.
+      </p>
+    }
+
+    @case ('condiciones') {
+      <h1>Condiciones de uso</h1>
+      <p class="muted small">Última actualización: {{ legal.updated }}</p>
+
+      <p>Al crear una cuenta o usar Steady aceptas estas condiciones. Son pocas y claras.</p>
+
+      <h2>Qué es Steady</h2>
+      <p>
+        Una herramienta gratuita y personal para organizar tus cuentas del mes. Es un proyecto de
+        {{ legal.owner }}, no una entidad financiera.
+      </p>
+
+      <h2>No es asesoramiento financiero</h2>
+      <p>
+        Los cálculos (gastos fijos, ahorro, ocio disponible, recordatorios) son orientativos y
+        dependen de los datos que introduces. Las decisiones sobre tu dinero son tuyas.
+      </p>
+
+      <h2>Tu cuenta</h2>
+      <ul>
+        <li>Eres responsable de mantener tu acceso seguro y de los datos que introduces.</li>
+        <li>No uses Steady para nada ilegal ni intentes acceder a datos de otras personas.</li>
+        <li>Puedes dejar de usarla y pedir el borrado de tu cuenta cuando quieras.</li>
+      </ul>
+
+      <h2>Disponibilidad</h2>
+      <p>
+        Steady se ofrece "tal cual", sin garantías de disponibilidad continua. Hacemos lo posible
+        por no perder datos, pero te recomendamos no usarla como único registro de información
+        importante. La app puede cambiar o dejar de ofrecerse; si eso pasa, avisaremos con
+        antelación razonable.
+      </p>
+
+      <h2>Privacidad</h2>
+      <p>
+        Cómo tratamos tus datos está en la <a routerLink="/privacidad">política de privacidad</a>.
+      </p>
+
+      <h2>Contacto y ley aplicable</h2>
+      <p>
+        Para cualquier duda:
+        <a [href]="'mailto:' + legal.contactEmail">{{ legal.contactEmail }}</a>. Se aplica la ley
+        española.
+      </p>
+    }
+  }
+</article>
