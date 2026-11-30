@@ -62,7 +62,9 @@ export class FinanceStore {
     try {
       const raw = await this.repository.load();
       if (id !== this.loadId) return;
-      this.state.set(normalizeData(raw, this.clock.today()) ?? createDefaultData(this.clock.today()));
+      this.state.set(
+        normalizeData(raw, this.clock.today()) ?? createDefaultData(this.clock.today()),
+      );
       this.hydrated.set(true);
     } catch (error) {
       if (id !== this.loadId) return;
