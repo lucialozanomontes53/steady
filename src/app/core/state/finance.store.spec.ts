@@ -61,6 +61,71 @@ describe('FinanceStore', () => {
     expect(store.isOverBudget()).toBe(false);
   });
 
+  describe('dinero que me deben', () => {
+    const debt = (over: Partial<Parameters<FinanceStore['addReceivable']>[0]> = {}) =>
+      store.addReceivable({
+        person: ' Ana ',
+        concept: 'Cena',
+        amountCents: 4000,
+        date: '2026-11-20',
+        dueDate: null,
+        ...over,
+      });
+
+    it('suma lo pendiente sin tocar los cubos del mes', () => {
+      store.setSalary(100000);
+      debt();
+      debt({ person: 'Luis', amountCents: 2500 });
+      expect(store.receivablePendingCents()).toBe(6500);
+      expect(store.debtorsCount()).toBe(2);
+      expect(store.leisureRemainingCents()).toBe(90000);
+      expect(store.receivablesPending()[0].person).toBe('Ana');
+    });
+
+    it('cobra en parcial y luego el resto', () => {
+      const r = debt();
+      store.collectReceivable(r.id, 1500);
+      expect(store.receivablePendingCents()).toBe(2500);
+      expect(store.receivablesPending()[0].paidCents).toBe(1500);
+
+      store.collectReceivable(r.id, 99999); // nunca más de lo pendiente
+      expect(store.receivablePendingCents()).toBe(0);
+      expect(store.receivablesSettled()[0]).toMatchObject({
+        settled: true,
+        paidCents: 4000,
+        settledOn: '2026-11-30',
+      });
+    });
+
+    it('cobrar sin importe salda la deuda y se puede deshacer', () => {
+      const r = debt();
+      store.collectReceivable(r.id);
+      expect(store.receivablesSettled().length).toBe(1);
+      store.undoLastPayment(r.id);
+      expect(store.receivablesPending()[0].pendingCents).toBe(4000);
+    });
+
+    it('ordena por fecha límite y detecta las vencidas', () => {
+      debt({ person: 'Sin fecha', date: '2026-01-01' });
+      debt({ person: 'Vencida', dueDate: '2026-11-25' });
+      debt({ person: 'Pronto', dueDate: '2026-12-02' });
+      expect(store.receivablesPending().map((r) => r.person)).toEqual([
+        'Vencida',
+        'Pronto',
+        'Sin fecha',
+      ]);
+      expect(store.receivablesPending()[1].dueInDays).toBe(2);
+      expect(store.overdueReceivables().map((r) => r.person)).toEqual(['Vencida']);
+    });
+
+    it('sugiere nombres ya usados sin repetir', () => {
+      debt();
+      debt({ person: 'ana' });
+      debt({ person: 'Bea' });
+      expect(store.knownDebtors()).toEqual(['ana', 'Bea']);
+    });
+  });
+
   it('ahorro en € expone su equivalente en %', () => {
     store.setSalary(200000);
     store.setSavings({ mode: 'amount', amountCents: 50000 });

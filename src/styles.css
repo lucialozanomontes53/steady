@@ -278,6 +278,12 @@ a {
   font-size: 1rem;
 }
 
+/* Safari/Chrome dan a los campos de fecha un ancho mínimo que desborda la rejilla. */
+.input[type='date'] {
+  min-width: 0;
+  appearance: none;
+}
+
 .input:focus,
 .select:focus {
   outline: none;

@@ -4,6 +4,7 @@ import { FinanceStore } from '../../core/state/finance.store';
 import { monthKeyOf } from '../../core/utils/date.utils';
 import { MonthLabelPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { peopleLabel } from '../../shared/ui/labels';
 import { AlertList } from '../../shared/ui/alert-list';
 import { UpcomingList } from '../../shared/ui/upcoming-list';
 import { LeisureSection } from './leisure-section';
@@ -27,6 +28,7 @@ export class Dashboard {
   protected readonly store = inject(FinanceStore);
   protected readonly confirmingNewMonth = signal(false);
   protected readonly monthKeyOf = monthKeyOf;
+  protected readonly peopleLabel = peopleLabel;
 
   protected newMonth(): void {
     this.store.startNewMonth();

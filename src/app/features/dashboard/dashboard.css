@@ -35,3 +35,25 @@
   gap: 8px;
   text-align: center;
 }
+
+/* Acceso a "Me deben": una sola línea, solo si hay algo pendiente. */
+.owed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  text-decoration: none;
+}
+
+.owed:hover {
+  border-color: var(--muted);
+}
+
+.owed-meta {
+  display: block;
+}
+
+.owed-amount {
+  font-size: 1.125rem;
+  font-weight: 600;
+}

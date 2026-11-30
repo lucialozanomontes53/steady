@@ -4,6 +4,8 @@ import {
   FixedExpense,
   LeisureExpense,
   MonthSnapshot,
+  Receivable,
+  ReceivableView,
   SavingsRule,
   Settings,
   SteadyData,
@@ -24,6 +26,7 @@ import { formatCents } from '../utils/money';
 import { newId } from '../utils/id';
 
 export type NewFixedExpense = Omit<FixedExpense, 'id'>;
+export type NewReceivable = Omit<Receivable, 'id' | 'payments'>;
 
 /**
  * Única fuente de verdad de la app.
@@ -208,6 +211,69 @@ export class FinanceStore {
   });
 
   // ---------------------------------------------------------------------------
+  // Dinero que me deben
+  // ---------------------------------------------------------------------------
+
+  private readonly receivableViews = computed<ReceivableView[]>(() => {
+    const today = this.today();
+    return this.state().receivables.map((r) => {
+      const paidCents = r.payments.reduce((sum, p) => sum + p.amountCents, 0);
+      const pendingCents = Math.max(0, r.amountCents - paidCents);
+      const lastPayment = r.payments.reduce<string | null>(
+        (last, p) => (last && last > p.date ? last : p.date),
+        null,
+      );
+      return {
+        ...r,
+        paidCents,
+        pendingCents,
+        settled: pendingCents === 0,
+        settledOn: pendingCents === 0 ? lastPayment : null,
+        dueInDays: r.dueDate ? diffDays(today, r.dueDate) : null,
+      };
+    });
+  });
+
+  /** Pendientes: primero las que tienen fecha límite (la más cercana antes), luego por antigüedad. */
+  readonly receivablesPending = computed(() =>
+    this.receivableViews()
+      .filter((r) => !r.settled)
+      .sort(
+        (a, b) =>
+          (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') ||
+          a.date.localeCompare(b.date) ||
+          a.person.localeCompare(b.person),
+      ),
+  );
+
+  /** Ya cobradas, la más reciente primero. */
+  readonly receivablesSettled = computed(() =>
+    this.receivableViews()
+      .filter((r) => r.settled)
+      .sort((a, b) => (b.settledOn ?? b.date).localeCompare(a.settledOn ?? a.date)),
+  );
+
+  readonly receivablePendingCents = computed(() =>
+    this.receivablesPending().reduce((sum, r) => sum + r.pendingCents, 0),
+  );
+
+  /** Personas distintas con algo pendiente. */
+  readonly debtorsCount = computed(
+    () => new Set(this.receivablesPending().map((r) => r.person.toLocaleLowerCase('es'))).size,
+  );
+
+  readonly overdueReceivables = computed(() =>
+    this.receivablesPending().filter((r) => r.dueInDays !== null && r.dueInDays < 0),
+  );
+
+  /** Nombres ya usados, para sugerirlos al apuntar otra deuda. */
+  readonly knownDebtors = computed(() => {
+    const byKey = new Map<string, string>();
+    for (const r of this.state().receivables) byKey.set(r.person.toLocaleLowerCase('es'), r.person);
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
+  });
+
+  // ---------------------------------------------------------------------------
   // Acciones
   // ---------------------------------------------------------------------------
 
@@ -262,6 +328,51 @@ export class FinanceStore {
     }));
   }
 
+  addReceivable(receivable: NewReceivable): Receivable {
+    const created: Receivable = {
+      ...receivable,
+      person: receivable.person.trim(),
+      concept: receivable.concept.trim(),
+      id: newId(),
+      payments: [],
+    };
+    this.patchReceivables((list) => [...list, created]);
+    return created;
+  }
+
+  updateReceivable(id: string, changes: Partial<NewReceivable>): void {
+    this.patchReceivables((list) => list.map((r) => (r.id === id ? { ...r, ...changes } : r)));
+  }
+
+  removeReceivable(id: string): void {
+    this.patchReceivables((list) => list.filter((r) => r.id !== id));
+  }
+
+  /**
+   * Apunta un cobro. Sin importe se cobra todo lo pendiente; con importe, un cobro
+   * parcial (nunca más de lo que queda).
+   */
+  collectReceivable(id: string, amountCents?: number, date = this.today()): void {
+    const view = this.receivableViews().find((r) => r.id === id);
+    if (!view || view.settled) return;
+    const cents = Math.min(view.pendingCents, Math.round(amountCents ?? view.pendingCents));
+    if (cents <= 0) return;
+    this.patchReceivables((list) =>
+      list.map((r) =>
+        r.id === id
+          ? { ...r, payments: [...r.payments, { id: newId(), amountCents: cents, date }] }
+          : r,
+      ),
+    );
+  }
+
+  /** Deshace el último cobro apuntado (por si se marcó por error). */
+  undoLastPayment(id: string): void {
+    this.patchReceivables((list) =>
+      list.map((r) => (r.id === id ? { ...r, payments: r.payments.slice(0, -1) } : r)),
+    );
+  }
+
   /**
    * Cierra el mes abierto: guarda una foto en el historial y empieza el mes actual
    * con el ocio a cero. Plantilla de gastos fijos, sueldo y ahorro se mantienen.
@@ -284,6 +395,10 @@ export class FinanceStore {
       history: [...s.history.filter((h) => h.period !== snapshot.period), snapshot],
       currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
     }));
+  }
+
+  private patchReceivables(fn: (list: Receivable[]) => Receivable[]): void {
+    this.state.update((s) => ({ ...s, receivables: fn(s.receivables) }));
   }
 
   private patch(changes: Partial<SteadyData>): void {

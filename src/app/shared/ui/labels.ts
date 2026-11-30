@@ -20,3 +20,17 @@ export function reminderLabel(days: number): string {
   if (days === 1) return '1 día antes';
   return `${days} días antes`;
 }
+
+/** Fecha límite de una deuda: "Vence hoy", "Vence en 3 días", "Venció hace 2 días". */
+export function dueLabel(days: number): string {
+  if (days === 0) return 'Vence hoy';
+  if (days === 1) return 'Vence mañana';
+  if (days > 1) return `Vence en ${days} días`;
+  if (days === -1) return 'Venció ayer';
+  return `Venció hace ${-days} días`;
+}
+
+/** "1 persona", "3 personas". */
+export function peopleLabel(count: number): string {
+  return count === 1 ? '1 persona' : `${count} personas`;
+}
