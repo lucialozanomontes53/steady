@@ -41,17 +41,25 @@ const urlVar = pick(URL_NAMES);
 const keyVar = pick(KEY_NAMES);
 const url = urlVar.value;
 const key = keyVar.value;
+// En Vercel, el navegador habla con Supabase a través de /sb en el propio dominio
+// (ver vercel.json). Así funciona aunque supabase.co esté bloqueado en la red del usuario.
+const useProxy = process.env.VERCEL === '1' || process.env.SUPABASE_PROXY === '1';
+// ID de cliente web de Google (público). Vacío = se usa el valor por defecto del código.
+const googleClientId = (process.env.GOOGLE_CLIENT_ID ?? '').trim();
 
 mkdirSync('src/environments', { recursive: true });
 writeFileSync(
   'src/environments/runtime-env.ts',
   `// Archivo generado por scripts/set-env.mjs. No editar ni subir al repositorio.\n` +
-    `export const runtimeEnv = ${JSON.stringify({ supabaseUrl: url, supabaseKey: key }, null, 2)} as const;\n`,
+    `export const runtimeEnv = ${JSON.stringify({ supabaseUrl: url, supabaseKey: key, useProxy, googleClientId }, null, 2)} as const;\n`,
 );
 
 // Solo nombres y host en el log del build, nunca valores de claves.
 if (url && key) {
-  console.log(`Supabase configurado (${new URL(url).host}) con ${urlVar.name} y ${keyVar.name}.`);
+  console.log(
+    `Supabase configurado (${new URL(url).host}) con ${urlVar.name} y ${keyVar.name}` +
+      (useProxy ? ', a través de /sb.' : '.'),
+  );
 } else {
   console.warn(
     `Supabase sin configurar: la app arranca en modo local, sin cuentas. ` +
