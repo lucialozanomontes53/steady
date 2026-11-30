@@ -12,7 +12,8 @@ con cuenta atrás y recordatorios.
 - Interfaz y comentarios en **español**; nombres técnicos claros y coherentes.
 - **Conventional Commits** en todos los commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`, `refactor:`, `style:`).
 - **No abrir pull requests sin que Lu haya revisado el trabajo.** Se empuja a la rama, se resume lo hecho y se espera su visto bueno.
-- Tras cada merge, actualizar este `CLAUDE.md`.
+- Tras cada merge, actualizar este `CLAUDE.md` (roadmap e historial de cambios).
+- Los PR se integran con *rebase* para conservar los commits convencionales en `main`.
 - Ir por pasos: primero la base, luego cada extra por separado.
 
 ## Stack
@@ -23,6 +24,12 @@ con cuenta atrás y recordatorios.
 - Tests con **Vitest** (`ng test`).
 - Persistencia en `localStorage` mediante `effect`. Sin backend ni librerías de UI/calendario.
 - TypeScript estricto, `lib` ES2024.
+
+## Historial de cambios
+
+| PR | Fecha | Qué |
+|----|-------|-----|
+| #1 | 2026-11-30 | Base de la app: Resumen, Plan, Calendario, modo oscuro, `FinanceStore` con signals y persistencia local. |
 
 ## Comandos
 
@@ -83,7 +90,7 @@ Rutas (lazy): `/` Resumen, `/plan`, `/calendario`.
 ## Roadmap
 
 Hecho:
-- [x] Base: sueldo, gastos fijos con día/periodicidad, ahorro % / €, ocio, próximos cargos con cuenta atrás, calendario mensual, recordatorios, alertas de exceso, Nuevo mes, modo oscuro, persistencia local.
+- [x] Base (PR #1, mergeado el 2026-11-30): sueldo, gastos fijos con día/periodicidad, ahorro % / €, ocio, próximos cargos con cuenta atrás, calendario mensual, recordatorios, alertas de exceso, Nuevo mes, modo oscuro, persistencia local.
 
 Siguiente (elegido por Lu):
 - [ ] Historial de meses (UI sobre `history`).
