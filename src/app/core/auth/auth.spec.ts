@@ -83,6 +83,26 @@ describe('AuthService', () => {
     expect(auth.providers()).toEqual(['google']);
   });
 
+  it('si la cuenta es de correo con Google vinculado, usa la foto de Google', async () => {
+    const { auth } = setup({
+      user: {
+        id: 'u1',
+        email: 'lu@example.com',
+        user_metadata: {},
+        identities: [
+          { provider: 'email', identity_data: { email: 'lu@example.com' } },
+          {
+            provider: 'google',
+            identity_data: { full_name: 'Lu G', picture: 'https://foto.example/g.png' },
+          },
+        ],
+      },
+    });
+    await auth.init();
+    expect(auth.avatarUrl()).toBe('https://foto.example/g.png');
+    expect(auth.displayName()).toBe('Lu G');
+  });
+
   it('avisa solo cuando cambia el usuario', async () => {
     vi.useFakeTimers();
     const { auth, emit } = setup(null);
