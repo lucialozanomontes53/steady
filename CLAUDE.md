@@ -34,6 +34,7 @@ con cuenta atrás y recordatorios.
 | #6 | 2026-11-30 | Páginas públicas `/privacidad` y `/condiciones` (requisito de Google OAuth), enlazadas desde `/entrar` y el perfil. |
 | #8 | 2026-11-30 | Entrar con Google en redes que bloquean supabase.co: Supabase vía `/sb` del propio dominio y Google Identity Services con `signInWithIdToken`. |
 | #10 | 2026-11-30 | Sección **Me deben** (`/me-deben`): dinero que otros deben, cobros totales o parciales, fecha límite, total pendiente en el Resumen. |
+| #12 | 2026-11-30 | Sección **Compras** (`/compras`): futuras compras con precio, enlace, prioridad y nota; "cabe en el ocio"; al comprar, opción de restarla del ocio. En móvil, navegación en barra inferior con iconos. |
 
 ## Comandos
 
@@ -79,12 +80,13 @@ src/app/
       clock.service.ts              # signal `today`, se refresca a medianoche y al volver a la pestaña
       theme.service.ts              # Tema sistema/claro/oscuro (clave `steady.theme`)
       notification.service.ts       # Notificaciones nativas (clave `steady.notified`)
-    utils/                          # date.utils, money, id (funciones puras)
+    utils/                          # date.utils, money, id, url (funciones puras)
   features/
     dashboard/                      # Resumen: sueldo, cubos, próximos cargos, ocio, Nuevo mes
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
     calendar/                       # Cuadrícula mensual + lista de próximos cargos
     debts/                          # /me-deben: lo que me deben, cobros parciales, cobradas
+    purchases/                      # /compras: futuras compras, marcar comprada (opcional: restar del ocio)
     auth/                           # /entrar: Google o correo (entrar / crear cuenta)
     profile/                        # /perfil: foto, nombre, cuenta, tema, cerrar sesión
     legal/                          # /privacidad y /condiciones (responsable y contacto en legal.config.ts)
@@ -93,16 +95,17 @@ src/app/
     ui/                             # upcoming-list, alert-list, labels
 ```
 
-Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/perfil`.
+Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/compras`, `/perfil`.
 
 ## Modelo de datos (resumen)
 
 - Importes en **céntimos** (enteros). Fechas como texto local `YYYY-MM-DD`; meses como `YYYY-MM`.
-- `SteadyData` (con `schemaVersion: 1`): `salaryCents`, `fixedExpenses[]`, `savings`, `settings`, `currentMonth`, `history[]`, `receivables[]`.
+- `SteadyData` (con `schemaVersion: 1`): `salaryCents`, `fixedExpenses[]`, `savings`, `settings`, `currentMonth`, `history[]`, `receivables[]`, `purchases[]`.
 - `FixedExpense`: `name`, `amountCents`, `chargeDay` (1-31, se ajusta al último día en meses cortos), `periodicity` (`monthly` | `quarterly` | `yearly`), `anchorMonth` (mes de referencia para trimestral/anual), `active`, `reminderDays` (0/1/3/7 o `null` = por defecto).
 - `SavingsRule`: `mode` (`percent` | `amount`) y ambos valores guardados; se muestra la equivalencia del otro modo.
 - `MonthState`: `period`, `leisure[]` (gastos de ocio) y `paidCharges[]` (preparado, sin UI).
 - `Receivable` (me deben): `person`, `concept`, `amountCents`, `date`, `dueDate` (o `null`) y `payments[]` (`amountCents`, `date`). Lo pendiente y si está saldada se calculan; no se reinicia con "Nuevo mes".
+- `PlannedPurchase` (compras): `name`, `priceCents`, `url` (solo http/https, o `null`), `note`, `priority` (`high` | `normal` | `low`), `addedOn`, `purchasedOn` (o `null`) y `leisureId` (gasto de ocio creado al comprarla, para deshacerlo).
 - `MonthSnapshot`: foto de un mes cerrado que guarda "Nuevo mes" en `history` (sin UI todavía).
 
 ## Decisiones clave
@@ -119,6 +122,8 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
 - **Me deben**: apunte aparte, lo cobrado no cambia sueldo ni ocio. En el Resumen solo aparece una línea si hay algo pendiente. Datos antiguos sin `receivables` se completan en `normalizeData` (cambio aditivo, `schemaVersion` sigue en 1).
+- **Compras**: lista aparte; no toca los cubos salvo que al marcarla como comprada se elija "Restar del ocio" (crea un gasto de ocio con su precio; "volver a la lista" lo quita). Orden: prioridad y luego antigüedad. No aparece en el Resumen.
+- **Navegación**: arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre, y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
 - Confirmaciones en línea (sin `confirm()` ni popups).
 - **Textos legales**: privacidad y condiciones en español, cortos y fieles a lo que hace la app. Si cambia qué datos se guardan o los proveedores (Supabase, Vercel, Google), actualizar `/privacidad` y la fecha en `legal.config.ts`. El borrado de cuenta se pide por correo hasta que exista un botón.
 - Producción: `https://steady-vert-chi.vercel.app` (URLs de privacidad y condiciones registradas en Google Auth Platform → Branding).
@@ -131,6 +136,7 @@ Hecho:
 - [x] Privacidad y condiciones (PR #6, mergeado el 2026-11-30).
 - [x] Google en Safari/iPhone y redes que bloquean supabase.co (PR #8, mergeado el 2026-11-30).
 - [x] Me deben (PR #10, mergeado el 2026-11-30): apuntar dinero que otros deben, cobros parciales, fecha límite.
+- [x] Futuras compras (PR #12, mergeado el 2026-11-30): lista con precio y enlace, cabe en el ocio, marcar comprada; navegación inferior en móvil.
 
 Siguiente (elegido por Lu):
 - [ ] Historial de meses (UI sobre `history`).
