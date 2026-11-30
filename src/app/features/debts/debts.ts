@@ -4,13 +4,14 @@ import { FinanceStore, NewReceivable } from '../../core/state/finance.store';
 import { centsToInput, parseEuroInput } from '../../core/utils/money';
 import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { ListsTabs } from '../../shared/ui/lists-tabs';
 import { dueLabel, peopleLabel } from '../../shared/ui/labels';
 import { ReceivableForm } from './receivable-form';
 
 /** "Me deben": dinero prestado o adelantado a otras personas y lo que ya han devuelto. */
 @Component({
   selector: 'app-debts',
-  imports: [MoneyPipe, ShortDatePipe, ReceivableForm],
+  imports: [MoneyPipe, ShortDatePipe, ReceivableForm, ListsTabs],
   templateUrl: './debts.html',
   styleUrl: './debts.css',
 })
