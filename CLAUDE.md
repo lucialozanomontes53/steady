@@ -35,6 +35,7 @@ con cuenta atrás y recordatorios.
 | #8 | 2026-11-30 | Entrar con Google en redes que bloquean supabase.co: Supabase vía `/sb` del propio dominio y Google Identity Services con `signInWithIdToken`. |
 | #10 | 2026-11-30 | Sección **Me deben** (`/me-deben`): dinero que otros deben, cobros totales o parciales, fecha límite, total pendiente en el Resumen. |
 | #12 | 2026-11-30 | Sección **Compras** (`/compras`): futuras compras con precio, enlace, prioridad y nota; "cabe en el ocio"; al comprar, opción de restarla del ocio. En móvil, navegación en barra inferior con iconos. |
+| #14 | 2026-11-30 | Barra inferior en iPhone: `viewport-fit=cover` y zonas seguras (barra de inicio e isla), fondo opaco, sección activa con pastilla. |
 
 ## Comandos
 
@@ -123,7 +124,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
 - **Me deben**: apunte aparte, lo cobrado no cambia sueldo ni ocio. En el Resumen solo aparece una línea si hay algo pendiente. Datos antiguos sin `receivables` se completan en `normalizeData` (cambio aditivo, `schemaVersion` sigue en 1).
 - **Compras**: lista aparte; no toca los cubos salvo que al marcarla como comprada se elija "Restar del ocio" (crea un gasto de ocio con su precio; "volver a la lista" lo quita). Orden: prioridad y luego antigüedad. No aparece en el Resumen.
-- **Navegación**: arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre, y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
+- **Navegación**: arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre (respeta `env(safe-area-inset-*)`; Lu usa iPhone, probar siempre pensando en Safari), y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
 - Confirmaciones en línea (sin `confirm()` ni popups).
 - **Textos legales**: privacidad y condiciones en español, cortos y fieles a lo que hace la app. Si cambia qué datos se guardan o los proveedores (Supabase, Vercel, Google), actualizar `/privacidad` y la fecha en `legal.config.ts`. El borrado de cuenta se pide por correo hasta que exista un botón.
 - Producción: `https://steady-vert-chi.vercel.app` (URLs de privacidad y condiciones registradas en Google Auth Platform → Branding).
