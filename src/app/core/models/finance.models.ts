@@ -81,6 +81,40 @@ export interface MonthSnapshot {
   leisure: LeisureExpense[];
 }
 
+/** Un cobro (total o parcial) de dinero que me deben. */
+export interface DebtPayment {
+  id: string;
+  amountCents: number;
+  date: IsoDate;
+}
+
+/**
+ * Dinero que otra persona me debe. No toca los cubos del mes: es un apunte aparte.
+ * Lo pendiente se calcula siempre a partir de `payments` (nunca se guarda).
+ */
+export interface Receivable {
+  id: string;
+  person: string;
+  concept: string;
+  amountCents: number;
+  /** Cuándo se prestó o se adelantó el dinero. */
+  date: IsoDate;
+  /** Fecha en la que quedasteis en que lo devolvería (opcional). */
+  dueDate: IsoDate | null;
+  payments: DebtPayment[];
+}
+
+/** Deuda con lo cobrado y lo pendiente ya calculados. */
+export interface ReceivableView extends Receivable {
+  paidCents: number;
+  pendingCents: number;
+  settled: boolean;
+  /** Fecha del último cobro (para ordenar las ya cobradas). */
+  settledOn: IsoDate | null;
+  /** Días hasta la fecha límite (negativo = vencida); `null` sin fecha límite. */
+  dueInDays: number | null;
+}
+
 export interface Settings {
   defaultReminderDays: ReminderOffset;
   notificationsEnabled: boolean;
@@ -96,6 +130,8 @@ export interface SteadyData {
   settings: Settings;
   currentMonth: MonthState;
   history: MonthSnapshot[];
+  /** Dinero que me deben (no se reinicia con "Nuevo mes"). */
+  receivables: Receivable[];
 }
 
 /** Cargo concreto de un gasto fijo en una fecha. */

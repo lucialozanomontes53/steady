@@ -13,6 +13,35 @@
 
   <app-salary-summary />
 
+  @if (store.receivablePendingCents() > 0) {
+    <a routerLink="/me-deben" class="card owed">
+      <span class="grow">
+        <span class="section-title">Te deben</span>
+        <span class="muted small owed-meta">
+          {{ peopleLabel(store.debtorsCount()) }}
+          @if (store.overdueReceivables().length; as overdue) {
+            ·
+            <span class="negative">{{ overdue === 1 ? '1 vencida' : overdue + ' vencidas' }}</span>
+          }
+        </span>
+      </span>
+      <span class="amount owed-amount">{{ store.receivablePendingCents() | money }}</span>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+        class="muted"
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </a>
+  }
+
   <section class="card" aria-labelledby="upcoming-title">
     <div class="section-head">
       <h2 id="upcoming-title" class="section-title">Próximos cargos</h2>

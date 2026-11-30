@@ -11,6 +11,7 @@ export function createDefaultData(today: string): SteadyData {
     settings: { defaultReminderDays: 3, notificationsEnabled: false },
     currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
     history: [],
+    receivables: [],
   };
 }
 
@@ -32,6 +33,14 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
     currentMonth: { ...defaults.currentMonth, ...data.currentMonth },
     fixedExpenses: Array.isArray(data.fixedExpenses) ? data.fixedExpenses : [],
     history: Array.isArray(data.history) ? data.history : [],
+    // Añadido después de la v1 del esquema: los datos antiguos no lo traen.
+    receivables: Array.isArray(data.receivables)
+      ? data.receivables.map((r) => ({
+          ...r,
+          dueDate: r.dueDate ?? null,
+          payments: Array.isArray(r.payments) ? r.payments : [],
+        }))
+      : [],
     schemaVersion: SCHEMA_VERSION,
   };
 }

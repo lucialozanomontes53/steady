@@ -1,0 +1,238 @@
+<div class="page">
+  <section class="card hero" aria-labelledby="debts-total">
+    <p id="debts-total" class="section-title">Me deben</p>
+    <p class="total amount">{{ store.receivablePendingCents() | money }}</p>
+    @if (store.debtorsCount()) {
+      <p class="muted small">
+        {{ peopleLabel(store.debtorsCount()) }}
+        @if (store.overdueReceivables().length; as overdue) {
+          · <span class="negative">{{ overdue === 1 ? '1 vencida' : overdue + ' vencidas' }}</span>
+        }
+      </p>
+    } @else {
+      <p class="muted small">Nadie te debe nada ahora mismo.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="pending-title">
+    <div class="section-head">
+      <h2 id="pending-title" class="section-title">Pendiente</h2>
+    </div>
+
+    @if (store.receivablesPending().length) {
+      <ul class="list">
+        @for (r of store.receivablesPending(); track r.id) {
+          <li class="debt">
+            @if (editing() === r.id) {
+              <app-receivable-form
+                class="grow"
+                [receivable]="r"
+                [today]="store.today()"
+                [knownPeople]="store.knownDebtors()"
+                (saved)="onSaved(r.id, $event)"
+                (cancelled)="editing.set(null)"
+              />
+            } @else {
+              <div class="grow">
+                <div class="ellipsis">
+                  <strong class="person">{{ r.person }}</strong>
+                  @if (r.concept) {
+                    <span class="muted"> · {{ r.concept }}</span>
+                  }
+                </div>
+                <div class="muted small meta">
+                  <span>{{ r.date | shortDate }}</span>
+                  @if (r.dueInDays !== null) {
+                    <span
+                      class="badge"
+                      [class.today]="r.dueInDays < 0"
+                      [class.soon]="r.dueInDays >= 0 && r.dueInDays <= 3"
+                      >{{ dueLabel(r.dueInDays) }}</span
+                    >
+                  }
+                  @if (r.paidCents) {
+                    <span>Cobrado {{ r.paidCents | money }} de {{ r.amountCents | money }}</span>
+                  }
+                </div>
+              </div>
+              <span class="amount pending">{{ r.pendingCents | money }}</span>
+
+              <div class="actions">
+                @if (confirmDelete() === r.id) {
+                  <button type="button" class="btn btn-danger" (click)="remove(r.id)">
+                    Eliminar
+                  </button>
+                  <button type="button" class="btn btn-ghost" (click)="confirmDelete.set(null)">
+                    No
+                  </button>
+                } @else if (collecting() !== r.id) {
+                  <button type="button" class="btn compact" (click)="startCollect(r)">
+                    Cobrar
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="edit(r.id)"
+                    [attr.aria-label]="'Editar lo que te debe ' + r.person"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M4 20h4L19 9l-4-4L4 16z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="collecting.set(null); confirmDelete.set(r.id)"
+                    [attr.aria-label]="'Eliminar lo que te debe ' + r.person"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                    </svg>
+                  </button>
+                }
+              </div>
+
+              @if (collecting() === r.id) {
+                <form class="collect" (submit)="$event.preventDefault(); collect(r.id)">
+                  <label class="muted small grow" [for]="'collect-' + r.id"
+                    >¿Cuánto te ha devuelto?</label
+                  >
+                  <input
+                    #collectInput
+                    class="input amount-input"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [id]="'collect-' + r.id"
+                    [class.invalid]="collectInvalid()"
+                    [value]="collectDraft()"
+                    (input)="collectDraft.set(collectInput.value)"
+                    (keydown.escape)="collecting.set(null)"
+                  />
+                  <button type="button" class="btn btn-ghost" (click)="collecting.set(null)">
+                    Cancelar
+                  </button>
+                  <button type="submit" class="btn btn-primary" [disabled]="collectInvalid()">
+                    {{ collectCents() === r.pendingCents ? 'Cobrar todo' : 'Cobrar parte' }}
+                  </button>
+                </form>
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else if (editing() !== 'new') {
+      <p class="empty">Cuando prestes dinero o pagues algo por alguien, apúntalo aquí.</p>
+    }
+
+    @if (editing() === 'new') {
+      <app-receivable-form
+        class="new-form"
+        [today]="store.today()"
+        [knownPeople]="store.knownDebtors()"
+        (saved)="onSaved(null, $event)"
+        (cancelled)="editing.set(null)"
+      />
+    } @else {
+      <button type="button" class="btn add" (click)="edit('new')">+ Apuntar lo que te deben</button>
+    }
+  </section>
+
+  @if (store.receivablesSettled().length) {
+    <section class="card" aria-labelledby="settled-title">
+      <button
+        type="button"
+        class="section-head toggle"
+        [attr.aria-expanded]="showSettled()"
+        (click)="showSettled.set(!showSettled())"
+      >
+        <h2 id="settled-title" class="section-title">
+          Cobrado ({{ store.receivablesSettled().length }})
+        </h2>
+        <span class="muted small">{{ showSettled() ? 'Ocultar' : 'Ver' }}</span>
+      </button>
+
+      @if (showSettled()) {
+        <ul class="list">
+          @for (r of store.receivablesSettled(); track r.id) {
+            <li class="settled">
+              <div class="grow">
+                <div class="ellipsis">
+                  {{ r.person }}
+                  @if (r.concept) {
+                    <span class="muted"> · {{ r.concept }}</span>
+                  }
+                </div>
+                <div class="muted small">Cobrado {{ r.settledOn ?? r.date | shortDate }}</div>
+              </div>
+              <span class="amount muted">{{ r.amountCents | money }}</span>
+              @if (confirmDelete() === r.id) {
+                <button type="button" class="btn btn-danger" (click)="remove(r.id)">
+                  Eliminar
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="confirmDelete.set(null)">
+                  No
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="store.undoLastPayment(r.id)"
+                  [attr.aria-label]="'Deshacer el último cobro de ' + r.person"
+                  title="Deshacer el último cobro"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M9 14L4 9l5-5" />
+                    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="confirmDelete.set(r.id)"
+                  [attr.aria-label]="'Eliminar lo que te debía ' + r.person"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                  </svg>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>
