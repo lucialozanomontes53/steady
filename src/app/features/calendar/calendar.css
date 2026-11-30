@@ -1,0 +1,87 @@
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.month {
+  display: grid;
+  justify-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.month h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.month h2::first-letter {
+  text-transform: uppercase;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.weekday {
+  padding-bottom: 4px;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-height: 56px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.day:hover {
+  background: var(--surface-2);
+}
+
+.day.past {
+  color: var(--muted);
+}
+
+.day.has {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.day.today {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.day[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.dot {
+  position: absolute;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--leisure);
+}
+
+.detail {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}

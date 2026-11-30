@@ -1,0 +1,88 @@
+<div class="page">
+  <section class="card" aria-labelledby="cal-title">
+    <div class="cal-head">
+      <button type="button" class="icon-btn" (click)="move(-1)" aria-label="Mes anterior">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      </button>
+      <button type="button" class="month" (click)="goToday()" title="Ir a hoy">
+        <h2 id="cal-title">{{ viewKey() | monthLabel }}</h2>
+        <span class="muted small amount">{{ monthTotal() | money }} en cargos</span>
+      </button>
+      <button type="button" class="icon-btn" (click)="move(1)" aria-label="Mes siguiente">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="grid" role="grid" [attr.aria-label]="viewKey() | monthLabel">
+      @for (w of weekdays; track $index) {
+        <span class="weekday" aria-hidden="true">{{ w }}</span>
+      }
+      @for (b of leadingBlanks(); track $index) {
+        <span></span>
+      }
+      @for (d of days(); track d.date) {
+        <button
+          type="button"
+          class="day"
+          role="gridcell"
+          [class.today]="d.isToday"
+          [class.past]="d.isPast"
+          [class.has]="d.charges.length"
+          [attr.aria-selected]="selected() === d.date"
+          [attr.aria-label]="
+            (d.date | shortDate) + (d.charges.length ? ', ' + d.charges.length + ' cargos' : '')
+          "
+          (click)="selected.set(d.date)"
+        >
+          <span class="num">{{ d.day }}</span>
+          @if (d.charges.length) {
+            <span class="dot" aria-hidden="true"></span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (selectedCell(); as cell) {
+      <div class="detail">
+        <p class="muted small">{{ cell.date | shortDate }}</p>
+        @if (cell.charges.length) {
+          <ul class="list">
+            @for (c of cell.charges; track c.expense.id) {
+              <li>
+                <span class="grow ellipsis">{{ c.expense.name }}</span>
+                <span class="amount">{{ c.expense.amountCents | money }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Sin cargos este día.</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="next-title">
+    <h2 id="next-title" class="section-title">Próximos cargos</h2>
+    <app-upcoming-list [charges]="store.upcomingCharges()" />
+  </section>
+</div>

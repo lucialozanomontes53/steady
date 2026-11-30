@@ -1,0 +1,108 @@
+.hero {
+  display: grid;
+  gap: 16px;
+}
+
+.salary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: clamp(2rem, 8vw, 2.6rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.salary svg {
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.salary:hover svg,
+.salary:focus-visible svg {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .salary svg {
+    opacity: 1;
+  }
+}
+
+.salary-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.salary-input {
+  flex: 1 1 160px;
+  font-size: 1.4rem;
+}
+
+.bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.seg {
+  transition: width 0.3s ease;
+}
+
+.fixed {
+  background: var(--fixed);
+}
+
+.savings {
+  background: var(--savings);
+}
+
+.leisure {
+  background: var(--leisure);
+}
+
+.buckets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.buckets dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.buckets dd {
+  margin: 0;
+}
+
+.buckets dd.amount {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.key {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .buckets dd.amount {
+    font-size: 1rem;
+  }
+}

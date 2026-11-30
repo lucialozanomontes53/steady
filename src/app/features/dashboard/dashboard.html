@@ -1,0 +1,53 @@
+<div class="page">
+  @if (store.isPeriodStale()) {
+    <div class="card stale">
+      <p class="grow">
+        Ya estamos en <strong>{{ monthKeyOf(store.today()) | monthLabel }}</strong>. Cierra
+        {{ store.period() | monthLabel }} para empezar el ocio de cero.
+      </p>
+      <button type="button" class="btn btn-primary" (click)="newMonth()">Nuevo mes</button>
+    </div>
+  }
+
+  <app-alert-list [alerts]="store.alerts()" />
+
+  <app-salary-summary />
+
+  <section class="card" aria-labelledby="upcoming-title">
+    <div class="section-head">
+      <h2 id="upcoming-title" class="section-title">Próximos cargos</h2>
+      <a routerLink="/calendario" class="muted small">Ver calendario</a>
+    </div>
+
+    @if (store.nextCharge(); as next) {
+      <div class="next">
+        <div>
+          <p class="next-when">{{ next.countdown }}</p>
+          <p class="muted">{{ next.expense.name }}</p>
+        </div>
+        <p class="amount next-amount">{{ next.expense.amountCents | money }}</p>
+      </div>
+      <app-upcoming-list [charges]="store.upcomingCharges().slice(1)" [limit]="4" />
+    } @else {
+      <p class="empty">
+        Añade tus gastos fijos en <a routerLink="/plan">Plan</a> para ver aquí la cuenta atrás.
+      </p>
+    }
+  </section>
+
+  <app-leisure-section />
+
+  <div class="new-month">
+    @if (confirmingNewMonth()) {
+      <span class="muted small"
+        >Se guarda {{ store.period() | monthLabel }} y el ocio vuelve a cero.</span
+      >
+      <button type="button" class="btn" (click)="confirmingNewMonth.set(false)">Cancelar</button>
+      <button type="button" class="btn btn-primary" (click)="newMonth()">Confirmar</button>
+    } @else {
+      <button type="button" class="btn btn-ghost muted" (click)="confirmingNewMonth.set(true)">
+        Nuevo mes
+      </button>
+    }
+  </div>
+</div>

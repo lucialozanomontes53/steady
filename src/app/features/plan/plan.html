@@ -1,0 +1,142 @@
+<div class="page">
+  <section class="card" aria-labelledby="fixed-title">
+    <div class="section-head">
+      <h2 id="fixed-title" class="section-title">Gastos fijos</h2>
+      <span class="muted small amount">Este mes {{ store.fixedCents() | money }}</span>
+    </div>
+
+    @if (store.fixedExpenses().length) {
+      <ul class="list">
+        @for (e of store.fixedExpenses(); track e.id) {
+          <li class="expense" [class.inactive]="!e.active">
+            @if (editing() === e.id) {
+              <app-fixed-expense-form
+                class="grow"
+                [expense]="e"
+                (saved)="onSaved(e.id, $event)"
+                (cancelled)="editing.set(null)"
+              />
+            } @else {
+              <input
+                type="checkbox"
+                class="switch"
+                [checked]="e.active"
+                (change)="store.toggleFixedExpense(e.id)"
+                [attr.aria-label]="(e.active ? 'Desactivar ' : 'Activar ') + e.name"
+              />
+              <div class="grow">
+                <div class="ellipsis">{{ e.name }}</div>
+                <div class="muted small">{{ scheduleLabel(e) }}</div>
+              </div>
+              <span class="amount">{{ e.amountCents | money }}</span>
+              @if (confirmDelete() === e.id) {
+                <button type="button" class="btn btn-danger" (click)="remove(e.id)">
+                  Eliminar
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="confirmDelete.set(null)">
+                  No
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="editing.set(e.id)"
+                  [attr.aria-label]="'Editar ' + e.name"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M4 20h4L19 9l-4-4L4 16z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="confirmDelete.set(e.id)"
+                  [attr.aria-label]="'Eliminar ' + e.name"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                  </svg>
+                </button>
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else if (editing() !== 'new') {
+      <p class="empty">
+        Empieza por el alquiler o la hipoteca, los suministros y las suscripciones.
+      </p>
+    }
+
+    @if (editing() === 'new') {
+      <app-fixed-expense-form
+        class="new-form"
+        [defaultMonth]="currentMonth()"
+        (saved)="onSaved(null, $event)"
+        (cancelled)="editing.set(null)"
+      />
+    } @else {
+      <button type="button" class="btn add" (click)="editing.set('new')">
+        + Añadir gasto fijo
+      </button>
+    }
+  </section>
+
+  <app-savings-editor />
+
+  <section class="card" aria-labelledby="reminders-title">
+    <h2 id="reminders-title" class="section-title">Recordatorios</h2>
+    <ul class="list">
+      <li>
+        <label class="grow" for="default-reminder">Avisar por defecto</label>
+        <select
+          id="default-reminder"
+          class="select compact"
+          (change)="setDefaultReminder($any($event.target).value)"
+        >
+          @for (r of reminderOptions; track r.value) {
+            <option [value]="r.value" [selected]="r.value === store.settings().defaultReminderDays">
+              {{ r.label }}
+            </option>
+          }
+        </select>
+      </li>
+      <li>
+        <label class="grow" for="native-notifications">
+          Notificaciones del navegador
+          @if (!notifications.supported) {
+            <span class="muted small block">Este navegador no las admite.</span>
+          } @else if (notifications.permission() === 'denied') {
+            <span class="muted small block">Bloqueadas en los ajustes del navegador.</span>
+          } @else {
+            <span class="muted small block">Solo avisan con Steady abierto.</span>
+          }
+        </label>
+        <input
+          id="native-notifications"
+          type="checkbox"
+          class="switch"
+          [disabled]="!notifications.supported || notifications.permission() === 'denied'"
+          [checked]="store.settings().notificationsEnabled"
+          (change)="notifications.setEnabled($any($event.target).checked)"
+        />
+      </li>
+    </ul>
+  </section>
+</div>
