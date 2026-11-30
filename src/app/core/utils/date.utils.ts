@@ -1,0 +1,130 @@
+import { Charge, FixedExpense, IsoDate, MonthKey } from '../models/finance.models';
+
+/**
+ * Utilidades de fechas puras (sin estado), fáciles de testear.
+ * Trabajan con fechas locales `YYYY-MM-DD` y meses 1-12.
+ */
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+export function toIsoDate(date: Date): IsoDate {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function makeIsoDate(year: number, month: number, day: number): IsoDate {
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+export function parseIsoDate(iso: IsoDate): { year: number; month: number; day: number } {
+  const [year, month, day] = iso.split('-').map(Number);
+  return { year, month, day };
+}
+
+export function monthKey(year: number, month: number): MonthKey {
+  return `${year}-${pad(month)}`;
+}
+
+export function monthKeyOf(iso: IsoDate): MonthKey {
+  return iso.slice(0, 7);
+}
+
+export function parseMonthKey(key: MonthKey): { year: number; month: number } {
+  const [year, month] = key.split('-').map(Number);
+  return { year, month };
+}
+
+/** Suma (o resta) meses a un mes dado. */
+export function addMonths(
+  year: number,
+  month: number,
+  delta: number,
+): { year: number; month: number } {
+  const index = year * 12 + (month - 1) + delta;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+/** Días entre dos fechas ISO (b - a). Usa UTC para no verse afectado por el horario de verano. */
+export function diffDays(a: IsoDate, b: IsoDate): number {
+  const pa = parseIsoDate(a);
+  const pb = parseIsoDate(b);
+  const ms = Date.UTC(pb.year, pb.month - 1, pb.day) - Date.UTC(pa.year, pa.month - 1, pa.day);
+  return Math.round(ms / 86_400_000);
+}
+
+/** ¿Este gasto se cobra en el mes indicado según su periodicidad? */
+export function isChargeMonth(expense: FixedExpense, month: number): boolean {
+  switch (expense.periodicity) {
+    case 'monthly':
+      return true;
+    case 'quarterly':
+      return (((month - expense.anchorMonth) % 3) + 3) % 3 === 0;
+    case 'yearly':
+      return month === expense.anchorMonth;
+  }
+}
+
+/** Fecha del cargo en un mes concreto (ajustando día 29-31 al último día del mes) o `null`. */
+export function chargeDateIn(expense: FixedExpense, year: number, month: number): IsoDate | null {
+  if (!isChargeMonth(expense, month)) return null;
+  const day = Math.min(expense.chargeDay, daysInMonth(year, month));
+  return makeIsoDate(year, month, day);
+}
+
+/** Próximo cargo en o después de `from`. Busca hasta 12 meses adelante (cubre los anuales). */
+export function nextChargeDate(expense: FixedExpense, from: IsoDate): IsoDate | null {
+  const { year, month } = parseIsoDate(from);
+  for (let i = 0; i <= 12; i++) {
+    const m = addMonths(year, month, i);
+    const date = chargeDateIn(expense, m.year, m.month);
+    if (date && date >= from) return date;
+  }
+  return null;
+}
+
+/** Cargos de los gastos activos que caen en un mes, ordenados por fecha. */
+export function chargesInMonth(
+  expenses: readonly FixedExpense[],
+  year: number,
+  month: number,
+): Charge[] {
+  return expenses
+    .filter((e) => e.active)
+    .flatMap((expense) => {
+      const date = chargeDateIn(expense, year, month);
+      return date ? [{ expense, date }] : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date) || a.expense.name.localeCompare(b.expense.name));
+}
+
+/** Texto de cuenta atrás: "Hoy", "Mañana", "En 3 días". */
+export function countdownLabel(daysLeft: number): string {
+  if (daysLeft <= 0) return 'Hoy';
+  if (daysLeft === 1) return 'Mañana';
+  return `En ${daysLeft} días`;
+}
+
+const monthFormatter = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
+const monthNameFormatter = new Intl.DateTimeFormat('es-ES', { month: 'long' });
+const shortDateFormatter = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+export function formatMonth(key: MonthKey): string {
+  const { year, month } = parseMonthKey(key);
+  return monthFormatter.format(new Date(year, month - 1, 1));
+}
+
+export function monthName(month: number): string {
+  return monthNameFormatter.format(new Date(2000, month - 1, 1));
+}
+
+export function formatShortDate(iso: IsoDate): string {
+  const { year, month, day } = parseIsoDate(iso);
+  return shortDateFormatter.format(new Date(year, month - 1, day));
+}

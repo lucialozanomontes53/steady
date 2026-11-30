@@ -1,0 +1,256 @@
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import {
+  AppAlert,
+  FixedExpense,
+  LeisureExpense,
+  MonthSnapshot,
+  SavingsRule,
+  Settings,
+  SteadyData,
+  UpcomingCharge,
+} from '../models/finance.models';
+import { createDefaultData, normalizeData } from '../persistence/default-data';
+import { FinanceRepository } from '../persistence/finance-repository';
+import { ClockService } from '../services/clock.service';
+import {
+  chargesInMonth,
+  countdownLabel,
+  diffDays,
+  monthKeyOf,
+  nextChargeDate,
+  parseMonthKey,
+} from '../utils/date.utils';
+import { formatCents } from '../utils/money';
+import { newId } from '../utils/id';
+
+export type NewFixedExpense = Omit<FixedExpense, 'id'>;
+
+/**
+ * Única fuente de verdad de la app.
+ *
+ * - Un solo `signal` con todo el estado persistible (`SteadyData`).
+ * - Todo lo derivado (balances, cuenta atrás, alertas) son `computed`: nunca se guarda.
+ * - Un `effect` persiste cada cambio a través de `FinanceRepository`.
+ */
+@Injectable({ providedIn: 'root' })
+export class FinanceStore {
+  private readonly repository = inject(FinanceRepository);
+  private readonly clock = inject(ClockService);
+
+  private readonly state = signal<SteadyData>(createDefaultData(this.clock.today()));
+  private readonly hydrated = signal(false);
+
+  constructor() {
+    effect(() => {
+      const data = this.state();
+      if (this.hydrated()) void this.repository.save(data);
+    });
+  }
+
+  /** Carga los datos guardados. Se llama una vez al arrancar (ver `app.config.ts`). */
+  async init(): Promise<void> {
+    const stored = normalizeData(await this.repository.load(), this.clock.today());
+    if (stored) this.state.set(stored);
+    this.hydrated.set(true);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lectura directa del estado
+  // ---------------------------------------------------------------------------
+
+  readonly today = this.clock.today;
+  readonly data = this.state.asReadonly();
+  readonly salaryCents = computed(() => this.state().salaryCents);
+  readonly fixedExpenses = computed(() => this.state().fixedExpenses);
+  readonly savings = computed(() => this.state().savings);
+  readonly settings = computed(() => this.state().settings);
+  readonly period = computed(() => this.state().currentMonth.period);
+  readonly leisure = computed(() =>
+    [...this.state().currentMonth.leisure].sort((a, b) => b.date.localeCompare(a.date)),
+  );
+  readonly history = computed(() => this.state().history);
+
+  // ---------------------------------------------------------------------------
+  // Balances del mes en curso
+  // ---------------------------------------------------------------------------
+
+  /** Cargos fijos que caen en el mes en curso (respetando trimestrales y anuales). */
+  readonly chargesThisPeriod = computed(() => {
+    const { year, month } = parseMonthKey(this.period());
+    return chargesInMonth(this.fixedExpenses(), year, month);
+  });
+
+  readonly fixedCents = computed(() =>
+    this.chargesThisPeriod().reduce((sum, c) => sum + c.expense.amountCents, 0),
+  );
+
+  readonly savingsCents = computed(() => {
+    const rule = this.savings();
+    return rule.mode === 'percent'
+      ? Math.round((this.salaryCents() * rule.percent) / 100)
+      : rule.amountCents;
+  });
+
+  /** Ahorro expresado en % del sueldo (útil para mostrar la equivalencia). */
+  readonly savingsPercent = computed(() => {
+    const salary = this.salaryCents();
+    return salary > 0 ? (this.savingsCents() / salary) * 100 : 0;
+  });
+
+  readonly leisureBudgetCents = computed(
+    () => this.salaryCents() - this.fixedCents() - this.savingsCents(),
+  );
+
+  readonly leisureSpentCents = computed(() =>
+    this.state().currentMonth.leisure.reduce((sum, l) => sum + l.amountCents, 0),
+  );
+
+  readonly leisureRemainingCents = computed(
+    () => this.leisureBudgetCents() - this.leisureSpentCents(),
+  );
+
+  readonly isOverBudget = computed(() => this.leisureBudgetCents() < 0);
+
+  /** El mes natural ya no coincide con el mes abierto: toca pulsar "Nuevo mes". */
+  readonly isPeriodStale = computed(() => monthKeyOf(this.today()) > this.period());
+
+  // ---------------------------------------------------------------------------
+  // Próximos cargos y recordatorios
+  // ---------------------------------------------------------------------------
+
+  readonly upcomingCharges = computed<UpcomingCharge[]>(() => {
+    const today = this.today();
+    const defaultReminder = this.settings().defaultReminderDays;
+    return this.fixedExpenses()
+      .filter((e) => e.active)
+      .flatMap((expense) => {
+        const date = nextChargeDate(expense, today);
+        if (!date) return [];
+        const daysLeft = diffDays(today, date);
+        const reminderDays = expense.reminderDays ?? defaultReminder;
+        return [
+          {
+            expense,
+            date,
+            daysLeft,
+            countdown: countdownLabel(daysLeft),
+            reminderDays,
+            remind: daysLeft <= reminderDays,
+          },
+        ];
+      })
+      .sort((a, b) => a.daysLeft - b.daysLeft || a.expense.name.localeCompare(b.expense.name));
+  });
+
+  readonly nextCharge = computed(() => this.upcomingCharges()[0] ?? null);
+
+  readonly reminders = computed(() => this.upcomingCharges().filter((c) => c.remind));
+
+  readonly alerts = computed<AppAlert[]>(() => {
+    const alerts: AppAlert[] = [];
+    if (this.isOverBudget()) {
+      alerts.push({
+        id: 'over-budget',
+        level: 'warning',
+        message: `Gastos fijos y ahorro superan tu sueldo en ${formatCents(-this.leisureBudgetCents())}.`,
+      });
+    } else if (this.leisureRemainingCents() < 0) {
+      alerts.push({
+        id: 'leisure-over',
+        level: 'warning',
+        message: `Te has pasado ${formatCents(-this.leisureRemainingCents())} del ocio de este mes.`,
+      });
+    }
+    for (const r of this.reminders()) {
+      alerts.push({
+        id: `reminder-${r.expense.id}-${r.date}`,
+        level: 'info',
+        message: `${r.expense.name}: ${formatCents(r.expense.amountCents)} ${r.countdown.toLowerCase()}.`,
+      });
+    }
+    return alerts;
+  });
+
+  // ---------------------------------------------------------------------------
+  // Acciones
+  // ---------------------------------------------------------------------------
+
+  setSalary(cents: number): void {
+    this.patch({ salaryCents: Math.max(0, Math.round(cents)) });
+  }
+
+  setSavings(rule: Partial<SavingsRule>): void {
+    this.patch({ savings: { ...this.savings(), ...rule } });
+  }
+
+  updateSettings(settings: Partial<Settings>): void {
+    this.patch({ settings: { ...this.settings(), ...settings } });
+  }
+
+  addFixedExpense(expense: NewFixedExpense): FixedExpense {
+    const created: FixedExpense = { ...expense, id: newId() };
+    this.patch({ fixedExpenses: [...this.fixedExpenses(), created] });
+    return created;
+  }
+
+  updateFixedExpense(id: string, changes: Partial<NewFixedExpense>): void {
+    this.patch({
+      fixedExpenses: this.fixedExpenses().map((e) => (e.id === id ? { ...e, ...changes } : e)),
+    });
+  }
+
+  toggleFixedExpense(id: string): void {
+    const expense = this.fixedExpenses().find((e) => e.id === id);
+    if (expense) this.updateFixedExpense(id, { active: !expense.active });
+  }
+
+  removeFixedExpense(id: string): void {
+    this.patch({ fixedExpenses: this.fixedExpenses().filter((e) => e.id !== id) });
+  }
+
+  addLeisure(concept: string, amountCents: number, date = this.today()): void {
+    const item: LeisureExpense = { id: newId(), concept: concept.trim(), amountCents, date };
+    this.state.update((s) => ({
+      ...s,
+      currentMonth: { ...s.currentMonth, leisure: [...s.currentMonth.leisure, item] },
+    }));
+  }
+
+  removeLeisure(id: string): void {
+    this.state.update((s) => ({
+      ...s,
+      currentMonth: {
+        ...s.currentMonth,
+        leisure: s.currentMonth.leisure.filter((l) => l.id !== id),
+      },
+    }));
+  }
+
+  /**
+   * Cierra el mes abierto: guarda una foto en el historial y empieza el mes actual
+   * con el ocio a cero. Plantilla de gastos fijos, sueldo y ahorro se mantienen.
+   */
+  startNewMonth(): void {
+    const snapshot: MonthSnapshot = {
+      period: this.period(),
+      closedAt: new Date().toISOString(),
+      salaryCents: this.salaryCents(),
+      fixedCents: this.fixedCents(),
+      savingsCents: this.savingsCents(),
+      leisureBudgetCents: this.leisureBudgetCents(),
+      leisureSpentCents: this.leisureSpentCents(),
+      leisure: this.state().currentMonth.leisure,
+    };
+    const today = this.today();
+    // Si se pulsa dentro del mismo mes natural, el nuevo periodo sigue siendo este mes.
+    this.state.update((s) => ({
+      ...s,
+      history: [...s.history.filter((h) => h.period !== snapshot.period), snapshot],
+      currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
+    }));
+  }
+
+  private patch(changes: Partial<SteadyData>): void {
+    this.state.update((s) => ({ ...s, ...changes }));
+  }
+}
