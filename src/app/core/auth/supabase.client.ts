@@ -5,6 +5,13 @@ import { runtimeEnv } from '../../../environments/runtime-env';
 /** ¿Hay proyecto de Supabase configurado? Si no, la app funciona en modo local sin cuentas. */
 export const supabaseConfigured = Boolean(runtimeEnv.supabaseUrl && runtimeEnv.supabaseKey);
 
+// Pista en la consola del navegador para saber qué modo ha salido del build.
+console.info(
+  supabaseConfigured
+    ? `Steady: cuentas activas (${new URL(runtimeEnv.supabaseUrl).host}).`
+    : 'Steady: modo local, sin cuentas (el build no recibió SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY).',
+);
+
 /**
  * Cliente de Supabase, o `null` en modo local. Es un token para poder sustituirlo
  * por un doble en los tests.
