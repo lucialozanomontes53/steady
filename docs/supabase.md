@@ -9,38 +9,38 @@ funcionando como antes: sin cuentas y con los datos en el navegador.
 1. En [supabase.com](https://supabase.com/dashboard) → **New project** (región en Europa, p. ej. Frankfurt).
 2. **SQL Editor** → pega el contenido de `supabase/migrations/20261130120000_steady_data.sql` → **Run**.
 3. **Authentication → URL Configuration**
-   - *Site URL*: la URL de producción de Vercel (p. ej. `https://steady-xxx.vercel.app`).
-   - *Redirect URLs* (añadir las tres):
+   - _Site URL_: la URL de producción de Vercel (p. ej. `https://steady-xxx.vercel.app`).
+   - _Redirect URLs_ (añadir las tres):
      - `https://steady-xxx.vercel.app/**`
      - `https://*-luu52.vercel.app/**` (previews de cada rama)
      - `http://localhost:4200/**`
-4. **Authentication → Sign In / Providers → Email**: activado y con *Confirm email*
+4. **Authentication → Sign In / Providers → Email**: activado y con _Confirm email_
    (por defecto). El correo de Supabase tiene un límite bajo de envíos por hora; para uso
    personal basta, y más adelante se puede poner un SMTP propio.
 
 ## 2. Google
 
 1. [Google Cloud Console](https://console.cloud.google.com/) → crea un proyecto (p. ej. "Steady").
-2. **Google Auth Platform → Branding**: nombre de la app y tu correo. **Audience**: *External*;
-   mientras esté en *Testing*, añade tu correo como usuario de prueba (o publícala).
+2. **Google Auth Platform → Branding**: nombre de la app y tu correo. **Audience**: _External_;
+   mientras esté en _Testing_, añade tu correo como usuario de prueba (o publícala).
 3. **Clients → Create client → Web application**
-   - *Authorized JavaScript origins*: la URL de producción de Vercel.
-   - *Authorized redirect URIs*: la *Callback URL* que muestra Supabase en
+   - _Authorized JavaScript origins_: la URL de producción de Vercel.
+   - _Authorized redirect URIs_: la _Callback URL_ que muestra Supabase en
      **Authentication → Sign In / Providers → Google** (`https://<ref>.supabase.co/auth/v1/callback`).
-4. Copia *Client ID* y *Client secret* y pégalos en ese mismo panel de Google en Supabase → **Save**.
+4. Copia _Client ID_ y _Client secret_ y pégalos en ese mismo panel de Google en Supabase → **Save**.
    El secret solo vive en Supabase: no va en el código, ni en Vercel, ni en ningún chat.
 
 ## 3. Variables en Vercel
 
 **Settings → Environment Variables** (Production y Preview):
 
-| Variable | Dónde está en Supabase |
-|---|---|
-| `SUPABASE_URL` | Project Settings → API → Project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → *Publishable key* (`sb_publishable_…`) |
+| Variable                   | Dónde está en Supabase                                               |
+| -------------------------- | -------------------------------------------------------------------- |
+| `SUPABASE_URL`             | Project Settings → API → Project URL                                 |
+| `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → _Publishable key_ (`sb_publishable_…`) |
 
 Si tu proyecto solo muestra la clave `anon` antigua, usa `SUPABASE_ANON_KEY`. **Nunca** la
-*secret* ni la `service_role`. Después, **Redeploy**.
+_secret_ ni la `service_role`. Después, **Redeploy**.
 
 Para probar en local: copia `.env.example` a `.env`, rellénalo y `npm start`.
 
