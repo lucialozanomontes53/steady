@@ -13,7 +13,7 @@ con cuenta atrás y recordatorios.
 - **Conventional Commits** en todos los commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`, `refactor:`, `style:`).
 - **No abrir pull requests sin que Lu haya revisado el trabajo.** Se empuja a la rama, se resume lo hecho y se espera su visto bueno.
 - Tras cada merge, actualizar este `CLAUDE.md` (roadmap e historial de cambios).
-- Los PR se integran con *rebase* para conservar los commits convencionales en `main`.
+- Los PR se integran con *rebase* o *squash* con título convencional, para que todo commit de `main` siga Conventional Commits.
 - Ir por pasos: primero la base, luego cada extra por separado.
 
 ## Stack
@@ -30,6 +30,8 @@ con cuenta atrás y recordatorios.
 | PR | Fecha | Qué |
 |----|-------|-----|
 | #1 | 2026-11-30 | Base de la app: Resumen, Plan, Calendario, modo oscuro, `FinanceStore` con signals y persistencia local. |
+| #2 | 2026-11-30 | Actualización de este `CLAUDE.md` tras la base. |
+| #3 | 2026-11-30 | `vercel.json` con rewrite SPA para recargar rutas sin 404. |
 
 ## Comandos
 
@@ -39,6 +41,11 @@ npm test               # Vitest (ng test)
 npx ng test --watch=false
 npm run build          # build de producción en dist/steady
 ```
+
+## Despliegue
+
+- El repo está conectado a **Vercel** (proyecto `steady`): `main` se despliega a producción y cada rama genera una preview.
+- `vercel.json` reescribe cualquier ruta a `index.html` (SPA); los estáticos se sirven antes.
 
 ## Estructura
 
