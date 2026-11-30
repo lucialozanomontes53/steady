@@ -67,3 +67,11 @@
   justify-self: center;
   color: var(--warn);
 }
+
+.legal-links {
+  text-align: center;
+}
+
+.legal-links a {
+  color: inherit;
+}

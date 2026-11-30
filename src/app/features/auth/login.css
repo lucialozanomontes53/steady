@@ -92,3 +92,11 @@
   text-align: center;
   padding-inline: 12px;
 }
+
+.footnote a {
+  color: inherit;
+}
+
+.footnote + .footnote {
+  margin-top: -12px;
+}

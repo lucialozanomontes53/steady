@@ -1,4 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormField, form, maxLength, submit } from '@angular/forms/signals';
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -9,7 +10,7 @@ const PROVIDER_LABEL: Record<string, string> = { google: 'Google', email: 'Corre
 /** Perfil: quién eres, cómo entras, preferencias del dispositivo y cerrar sesión. */
 @Component({
   selector: 'app-profile',
-  imports: [FormField],
+  imports: [FormField, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
