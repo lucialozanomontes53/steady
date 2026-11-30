@@ -4,14 +4,13 @@ import { FinanceStore, NewPurchase } from '../../core/state/finance.store';
 import { urlLabel } from '../../core/utils/url';
 import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
-import { ListsTabs } from '../../shared/ui/lists-tabs';
 import { PRIORITY_LABELS, itemsLabel } from '../../shared/ui/labels';
 import { PurchaseForm } from './purchase-form';
 
 /** "Compras": lo que quiero comprar más adelante, con precio y enlace. */
 @Component({
   selector: 'app-purchases',
-  imports: [MoneyPipe, ShortDatePipe, PurchaseForm, ListsTabs],
+  imports: [MoneyPipe, ShortDatePipe, PurchaseForm],
   templateUrl: './purchases.html',
   styleUrl: './purchases.css',
 })

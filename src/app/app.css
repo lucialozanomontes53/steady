@@ -63,14 +63,25 @@
   padding: 8px 16px 48px;
 }
 
-@media (max-width: 480px) {
-  .brand {
-    font-size: 0;
-    gap: 0;
+/* En móvil las secciones no caben junto a la marca: bajan a su propia fila, a todo lo ancho. */
+@media (max-width: 560px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .nav {
+    order: 1;
+    flex-basis: 100%;
+    margin-left: 0;
   }
   .nav a {
-    padding: 6px 8px;
-    font-size: 0.85rem;
+    flex: 1 1 auto;
+    padding: 6px 4px;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+  .brand {
+    margin-right: auto;
   }
 }
 
