@@ -27,6 +27,11 @@ export const routes: Routes = [
         title: 'Calendario · Steady',
         loadComponent: () => import('./features/calendar/calendar').then((m) => m.Calendar),
       },
+      {
+        path: 'perfil',
+        title: 'Perfil · Steady',
+        loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

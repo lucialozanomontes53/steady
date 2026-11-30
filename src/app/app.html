@@ -71,31 +71,26 @@
   </button>
 
   @if (auth.status() === 'signed-in') {
-    <button
-      type="button"
+    <a
+      routerLink="/perfil"
+      routerLinkActive="active"
       class="avatar"
-      [attr.aria-expanded]="menuOpen()"
-      aria-controls="account-menu"
-      [attr.aria-label]="'Cuenta de ' + auth.email()"
-      [title]="auth.email()"
-      (click)="menuOpen.set(!menuOpen())"
+      [attr.aria-label]="'Tu perfil (' + auth.email() + ')'"
+      [title]="'Perfil · ' + auth.email()"
     >
-      {{ initial() }}
-    </button>
+      @if (auth.avatarUrl() && !avatarFailed()) {
+        <img
+          [src]="auth.avatarUrl()"
+          alt=""
+          referrerpolicy="no-referrer"
+          (error)="avatarFailed.set(true)"
+        />
+      } @else {
+        {{ initial() }}
+      }
+    </a>
   }
 </header>
-
-@if (menuOpen() && auth.status() === 'signed-in') {
-  <div id="account-menu" class="account card">
-    <div class="grow">
-      <p class="small muted">Sesión iniciada como</p>
-      <p class="ellipsis">{{ auth.email() }}</p>
-    </div>
-    <button type="button" class="btn" [disabled]="signingOut()" (click)="signOut()">
-      {{ signingOut() ? 'Saliendo…' : 'Cerrar sesión' }}
-    </button>
-  </div>
-}
 
 <main class="content">
   @if (store.loadError()) {
