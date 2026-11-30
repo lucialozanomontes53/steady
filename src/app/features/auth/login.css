@@ -100,3 +100,25 @@
 .footnote + .footnote {
   margin-top: -12px;
 }
+
+.google-host {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.google-host.hidden {
+  position: absolute;
+  visibility: hidden;
+  width: calc(100% - 40px);
+}
+
+.google-placeholder {
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.center {
+  text-align: center;
+}
