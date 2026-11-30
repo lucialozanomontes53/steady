@@ -72,10 +72,14 @@
  * y nombre, al alcance del pulgar. La cabecera se queda con la marca, el tema y el perfil.
  */
 @media (max-width: 600px) {
-  /* backdrop-filter convertiría la cabecera en el contenedor de la barra fija. */
+  /*
+   * backdrop-filter convertiría la cabecera en el contenedor de la barra fija.
+   * Con viewport-fit=cover, en iPhone hay que dejar sitio a la isla / muesca.
+   */
   .topbar {
     backdrop-filter: none;
     background: var(--bg);
+    padding-top: max(12px, env(safe-area-inset-top));
   }
   .topbar .nav {
     position: fixed;
@@ -83,21 +87,28 @@
     z-index: 20;
     gap: 0;
     margin: 0;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    /* En iPhone, la barra de inicio ocupa ~34px abajo: los iconos quedan por encima. */
+    padding: 6px max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-right));
     border-top: 1px solid var(--border);
     border-radius: 0;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(8px);
+    background: var(--surface);
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.04);
   }
   .nav a {
     display: flex;
     flex: 1;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
-    padding: 4px 2px;
-    font-size: 0.7rem;
+    min-height: 50px;
+    justify-content: center;
+    padding: 4px 0;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    -webkit-tap-highlight-color: transparent;
   }
   .nav a.active {
     background: none;
@@ -106,12 +117,19 @@
   }
   .nav-icon {
     display: block;
+    width: 44px;
+    height: 28px;
+    padding: 3px 0;
+    border-radius: 999px;
+  }
+  .nav a.active .nav-icon {
+    background: var(--accent-soft);
   }
   .topbar .nav + .icon-btn {
     margin-left: auto;
   }
   .content {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }
 
