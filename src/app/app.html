@@ -11,8 +11,8 @@
       >
       <a routerLink="/plan" routerLinkActive="active">Plan</a>
       <a routerLink="/calendario" routerLinkActive="active">Calendario</a>
-      <!-- "Me deben" y "Compras" comparten pestaña; vuelve a la última que se abrió. -->
-      <a [routerLink]="lastList()" [class.active]="onList()">Listas</a>
+      <a routerLink="/me-deben" routerLinkActive="active">Me deben</a>
+      <a routerLink="/compras" routerLinkActive="active">Compras</a>
     </nav>
   } @else {
     <span class="spacer"></span>
