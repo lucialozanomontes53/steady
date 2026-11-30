@@ -1,0 +1,102 @@
+<div class="page">
+  <section class="card identity" aria-label="Tu cuenta">
+    @if (auth.avatarUrl() && !avatarFailed()) {
+      <img
+        class="photo"
+        [src]="auth.avatarUrl()"
+        alt=""
+        referrerpolicy="no-referrer"
+        (error)="avatarFailed.set(true)"
+      />
+    } @else {
+      <span class="photo initial" aria-hidden="true">{{ initial() }}</span>
+    }
+    <div class="grow">
+      <h1 class="name ellipsis">{{ auth.displayName() || 'Sin nombre' }}</h1>
+      <p class="muted ellipsis">{{ auth.email() }}</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="profile-name-title">
+    <h2 id="profile-name-title" class="section-title">Nombre</h2>
+    <form class="row" (submit)="saveName($event)">
+      <input
+        class="input grow"
+        autocomplete="name"
+        placeholder="Cómo quieres que te llamemos"
+        aria-label="Nombre"
+        [class.invalid]="nameForm.name().invalid()"
+        [formField]="nameForm.name"
+      />
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!nameDirty() || nameStatus() === 'saving'"
+      >
+        {{ nameStatus() === 'saving' ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </form>
+    @if (nameForm.name().errors()[0]; as err) {
+      <p class="small warn">{{ err.message }}</p>
+    } @else if (nameStatus() === 'saved' && !nameDirty()) {
+      <p class="small muted" role="status">Guardado.</p>
+    } @else if (nameStatus() === 'error') {
+      <p class="small warn" role="alert">No se ha podido guardar. Inténtalo de nuevo.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="profile-account-title">
+    <h2 id="profile-account-title" class="section-title">Cuenta</h2>
+    <dl class="facts">
+      <div>
+        <dt>Correo</dt>
+        <dd class="ellipsis">{{ auth.email() }}</dd>
+      </div>
+      <div>
+        <dt>Acceso con</dt>
+        <dd>{{ providerLabel() }}</dd>
+      </div>
+      @if (memberSince()) {
+        <div>
+          <dt>En Steady desde</dt>
+          <dd>{{ memberSince() }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="profile-prefs-title">
+    <div class="section-head">
+      <h2 id="profile-prefs-title" class="section-title">Tema</h2>
+      <div class="segmented" role="group" aria-label="Tema">
+        @for (t of themes; track t.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="theme.preference() === t.value"
+            (click)="theme.preference.set(t.value)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+    </div>
+    <p class="small muted">Se guarda en este dispositivo.</p>
+  </section>
+
+  <button type="button" class="btn signout" [disabled]="signingOut()" (click)="signOut()">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+    </svg>
+    {{ signingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+  </button>
+</div>
