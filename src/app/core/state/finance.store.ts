@@ -4,6 +4,8 @@ import {
   FixedExpense,
   LeisureExpense,
   MonthSnapshot,
+  PlannedPurchase,
+  PurchasePriority,
   Receivable,
   ReceivableView,
   SavingsRule,
@@ -27,6 +29,12 @@ import { newId } from '../utils/id';
 
 export type NewFixedExpense = Omit<FixedExpense, 'id'>;
 export type NewReceivable = Omit<Receivable, 'id' | 'payments'>;
+export type NewPurchase = Pick<
+  PlannedPurchase,
+  'name' | 'priceCents' | 'url' | 'note' | 'priority'
+>;
+
+const PRIORITY_ORDER: Record<PurchasePriority, number> = { high: 0, normal: 1, low: 2 };
 
 /**
  * Única fuente de verdad de la app.
@@ -274,6 +282,33 @@ export class FinanceStore {
   });
 
   // ---------------------------------------------------------------------------
+  // Futuras compras
+  // ---------------------------------------------------------------------------
+
+  /** Pendientes: primero por prioridad, luego la más antigua. */
+  readonly purchasesPending = computed(() =>
+    this.state()
+      .purchases.filter((p) => !p.purchasedOn)
+      .sort(
+        (a, b) =>
+          PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
+          a.addedOn.localeCompare(b.addedOn) ||
+          a.name.localeCompare(b.name, 'es'),
+      ),
+  );
+
+  /** Ya compradas, la más reciente primero. */
+  readonly purchasesDone = computed(() =>
+    this.state()
+      .purchases.filter((p) => p.purchasedOn)
+      .sort((a, b) => (b.purchasedOn ?? '').localeCompare(a.purchasedOn ?? '')),
+  );
+
+  readonly purchasesPendingCents = computed(() =>
+    this.purchasesPending().reduce((sum, p) => sum + p.priceCents, 0),
+  );
+
+  // ---------------------------------------------------------------------------
   // Acciones
   // ---------------------------------------------------------------------------
 
@@ -310,12 +345,13 @@ export class FinanceStore {
     this.patch({ fixedExpenses: this.fixedExpenses().filter((e) => e.id !== id) });
   }
 
-  addLeisure(concept: string, amountCents: number, date = this.today()): void {
+  addLeisure(concept: string, amountCents: number, date = this.today()): LeisureExpense {
     const item: LeisureExpense = { id: newId(), concept: concept.trim(), amountCents, date };
     this.state.update((s) => ({
       ...s,
       currentMonth: { ...s.currentMonth, leisure: [...s.currentMonth.leisure, item] },
     }));
+    return item;
   }
 
   removeLeisure(id: string): void {
@@ -373,6 +409,50 @@ export class FinanceStore {
     );
   }
 
+  addPurchase(purchase: NewPurchase): PlannedPurchase {
+    const created: PlannedPurchase = {
+      ...purchase,
+      name: purchase.name.trim(),
+      note: purchase.note.trim(),
+      id: newId(),
+      addedOn: this.today(),
+      purchasedOn: null,
+      leisureId: null,
+    };
+    this.patchPurchases((list) => [...list, created]);
+    return created;
+  }
+
+  updatePurchase(id: string, changes: Partial<NewPurchase>): void {
+    this.patchPurchases((list) => list.map((p) => (p.id === id ? { ...p, ...changes } : p)));
+  }
+
+  removePurchase(id: string): void {
+    this.patchPurchases((list) => list.filter((p) => p.id !== id));
+  }
+
+  /**
+   * Marca una compra como hecha. Con `addToLeisure` además la apunta como gasto de
+   * ocio del mes (con el precio de la lista), y guarda el vínculo para poder deshacerlo.
+   */
+  markPurchased(id: string, addToLeisure = false): void {
+    const purchase = this.state().purchases.find((p) => p.id === id);
+    if (!purchase || purchase.purchasedOn) return;
+    const leisure =
+      addToLeisure && purchase.priceCents > 0
+        ? this.addLeisure(purchase.name, purchase.priceCents)
+        : null;
+    this.updatePurchaseRaw(id, { purchasedOn: this.today(), leisureId: leisure?.id ?? null });
+  }
+
+  /** Vuelve a dejarla pendiente y quita el gasto de ocio que se creó al comprarla (si sigue ahí). */
+  unmarkPurchased(id: string): void {
+    const purchase = this.state().purchases.find((p) => p.id === id);
+    if (!purchase?.purchasedOn) return;
+    if (purchase.leisureId) this.removeLeisure(purchase.leisureId);
+    this.updatePurchaseRaw(id, { purchasedOn: null, leisureId: null });
+  }
+
   /**
    * Cierra el mes abierto: guarda una foto en el historial y empieza el mes actual
    * con el ocio a cero. Plantilla de gastos fijos, sueldo y ahorro se mantienen.
@@ -395,6 +475,14 @@ export class FinanceStore {
       history: [...s.history.filter((h) => h.period !== snapshot.period), snapshot],
       currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
     }));
+  }
+
+  private updatePurchaseRaw(id: string, changes: Partial<PlannedPurchase>): void {
+    this.patchPurchases((list) => list.map((p) => (p.id === id ? { ...p, ...changes } : p)));
+  }
+
+  private patchPurchases(fn: (list: PlannedPurchase[]) => PlannedPurchase[]): void {
+    this.state.update((s) => ({ ...s, purchases: fn(s.purchases) }));
   }
 
   private patchReceivables(fn: (list: Receivable[]) => Receivable[]): void {

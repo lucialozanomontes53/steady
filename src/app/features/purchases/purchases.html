@@ -1,0 +1,248 @@
+<div class="page">
+  <section class="card hero" aria-labelledby="purchases-total">
+    <p id="purchases-total" class="section-title">Futuras compras</p>
+    <p class="total amount">{{ store.purchasesPendingCents() | money }}</p>
+    @if (store.purchasesPending().length) {
+      <p class="muted small">
+        {{ itemsLabel(store.purchasesPending().length) }} por comprar · te quedan
+        <span [class.negative]="leisureLeft() < 0">{{ leisureLeft() | money }}</span> de ocio este
+        mes
+      </p>
+    } @else {
+      <p class="muted small">Apunta aquí lo que quieres comprar más adelante.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="pending-title">
+    <div class="section-head">
+      <h2 id="pending-title" class="section-title">Por comprar</h2>
+    </div>
+
+    @if (store.purchasesPending().length) {
+      <ul class="list">
+        @for (p of store.purchasesPending(); track p.id) {
+          <li class="purchase">
+            @if (editing() === p.id) {
+              <app-purchase-form
+                class="grow"
+                [purchase]="p"
+                (saved)="onSaved(p.id, $event)"
+                (cancelled)="editing.set(null)"
+              />
+            } @else {
+              <div class="grow">
+                <div class="ellipsis name">{{ p.name }}</div>
+                <div class="muted small meta">
+                  @if (p.priority !== 'normal') {
+                    <span class="badge" [class.today]="p.priority === 'high'"
+                      >Prioridad {{ priorityLabels[p.priority].toLowerCase() }}</span
+                    >
+                  }
+                  @if (p.url) {
+                    <a
+                      class="link"
+                      [href]="p.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="'Abrir ' + p.name + ' en ' + urlLabel(p.url)"
+                      >{{ urlLabel(p.url) }}
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
+                        />
+                      </svg>
+                    </a>
+                  }
+                  @if (fits(p)) {
+                    <span class="fits">Cabe en el ocio</span>
+                  }
+                </div>
+                @if (p.note) {
+                  <div class="muted small note">{{ p.note }}</div>
+                }
+              </div>
+              <span class="amount price">{{ p.priceCents | money }}</span>
+
+              <div class="actions">
+                @if (confirmDelete() === p.id) {
+                  <button type="button" class="btn btn-danger" (click)="remove(p.id)">
+                    Eliminar
+                  </button>
+                  <button type="button" class="btn btn-ghost" (click)="confirmDelete.set(null)">
+                    No
+                  </button>
+                } @else if (buying() !== p.id) {
+                  <button type="button" class="btn compact" (click)="startBuy(p.id)">
+                    Comprada
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="edit(p.id)"
+                    [attr.aria-label]="'Editar ' + p.name"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M4 20h4L19 9l-4-4L4 16z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="buying.set(null); confirmDelete.set(p.id)"
+                    [attr.aria-label]="'Eliminar ' + p.name"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                    </svg>
+                  </button>
+                }
+              </div>
+
+              @if (buying() === p.id) {
+                <div
+                  class="buy"
+                  role="group"
+                  [attr.aria-label]="'Marcar ' + p.name + ' como comprada'"
+                >
+                  <p class="muted small grow">
+                    ¿Restas {{ p.priceCents | money }} del ocio de este mes?
+                  </p>
+                  <button type="button" class="btn btn-ghost compact" (click)="buying.set(null)">
+                    Cancelar
+                  </button>
+                  <button type="button" class="btn compact" (click)="buy(p.id, false)">
+                    Solo marcar
+                  </button>
+                  <button type="button" class="btn btn-primary compact" (click)="buy(p.id, true)">
+                    Restar del ocio
+                  </button>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else if (editing() !== 'new') {
+      <p class="empty">Nada pendiente. Cuando veas algo que quieras, apúntalo con su precio.</p>
+    }
+
+    @if (editing() === 'new') {
+      <app-purchase-form
+        class="new-form"
+        (saved)="onSaved(null, $event)"
+        (cancelled)="editing.set(null)"
+      />
+    } @else {
+      <button type="button" class="btn add" (click)="edit('new')">+ Añadir compra</button>
+    }
+  </section>
+
+  @if (store.purchasesDone().length) {
+    <section class="card" aria-labelledby="done-title">
+      <button
+        type="button"
+        class="section-head toggle"
+        [attr.aria-expanded]="showDone()"
+        (click)="showDone.set(!showDone())"
+      >
+        <h2 id="done-title" class="section-title">
+          Compradas ({{ store.purchasesDone().length }})
+        </h2>
+        <span class="muted small">{{ showDone() ? 'Ocultar' : 'Ver' }}</span>
+      </button>
+
+      @if (showDone()) {
+        <ul class="list">
+          @for (p of store.purchasesDone(); track p.id) {
+            <li class="done">
+              <div class="grow">
+                <div class="ellipsis">{{ p.name }}</div>
+                <div class="muted small">
+                  Comprada {{ p.purchasedOn ?? p.addedOn | shortDate }}
+                  @if (p.leisureId) {
+                    · restada del ocio
+                  }
+                </div>
+              </div>
+              <span class="amount muted">{{ p.priceCents | money }}</span>
+              @if (confirmDelete() === p.id) {
+                <button type="button" class="btn btn-danger" (click)="remove(p.id)">
+                  Eliminar
+                </button>
+                <button type="button" class="btn btn-ghost" (click)="confirmDelete.set(null)">
+                  No
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="store.unmarkPurchased(p.id)"
+                  [attr.aria-label]="'Volver a dejar ' + p.name + ' por comprar'"
+                  title="Volver a la lista"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M9 14L4 9l5-5" />
+                    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="confirmDelete.set(p.id)"
+                  [attr.aria-label]="'Eliminar ' + p.name"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                  </svg>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>

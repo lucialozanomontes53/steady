@@ -1,4 +1,4 @@
-import { FixedExpense, Periodicity } from '../../core/models/finance.models';
+import { FixedExpense, Periodicity, PurchasePriority } from '../../core/models/finance.models';
 import { monthName } from '../../core/utils/date.utils';
 
 export const PERIODICITY_LABEL: Record<Periodicity, string> = {
@@ -33,4 +33,16 @@ export function dueLabel(days: number): string {
 /** "1 persona", "3 personas". */
 export function peopleLabel(count: number): string {
   return count === 1 ? '1 persona' : `${count} personas`;
+}
+
+/** Prioridad de una compra, tal como se ve en la lista y en el formulario. */
+export const PRIORITY_LABELS: Record<PurchasePriority, string> = {
+  high: 'Alta',
+  normal: 'Normal',
+  low: 'Baja',
+};
+
+/** "1 cosa", "3 cosas". */
+export function itemsLabel(count: number): string {
+  return count === 1 ? '1 cosa' : `${count} cosas`;
 }

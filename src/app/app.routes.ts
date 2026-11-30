@@ -46,6 +46,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/debts/debts').then((m) => m.Debts),
       },
       {
+        path: 'compras',
+        title: 'Compras · Steady',
+        loadComponent: () => import('./features/purchases/purchases').then((m) => m.Purchases),
+      },
+      {
         path: 'perfil',
         title: 'Perfil · Steady',
         loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),

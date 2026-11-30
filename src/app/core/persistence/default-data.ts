@@ -12,6 +12,7 @@ export function createDefaultData(today: string): SteadyData {
     currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
     history: [],
     receivables: [],
+    purchases: [],
   };
 }
 
@@ -39,6 +40,17 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
           ...r,
           dueDate: r.dueDate ?? null,
           payments: Array.isArray(r.payments) ? r.payments : [],
+        }))
+      : [],
+    purchases: Array.isArray(data.purchases)
+      ? data.purchases.map((p) => ({
+          ...p,
+          url: p.url ?? null,
+          note: p.note ?? '',
+          priority: p.priority ?? 'normal',
+          addedOn: p.addedOn ?? today,
+          purchasedOn: p.purchasedOn ?? null,
+          leisureId: p.leisureId ?? null,
         }))
       : [],
     schemaVersion: SCHEMA_VERSION,
