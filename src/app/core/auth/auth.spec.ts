@@ -1,0 +1,101 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { Router, UrlTree, provideRouter } from '@angular/router';
+import { authGuard, guestGuard } from './auth.guards';
+import { AuthService, AuthStatus, authErrorMessage } from './auth.service';
+import { SUPABASE } from './supabase.client';
+
+describe('guards de acceso', () => {
+  const status = signal<AuthStatus>('signed-out');
+
+  function run(guard: typeof authGuard) {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: { status } }],
+    });
+    return TestBed.runInInjectionContext(() => guard({} as never, {} as never));
+  }
+
+  it('sin sesión manda a /entrar', () => {
+    status.set('signed-out');
+    const result = run(authGuard) as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/entrar');
+  });
+
+  it('con sesión o en modo local deja pasar', () => {
+    status.set('signed-in');
+    expect(run(authGuard)).toBe(true);
+    TestBed.resetTestingModule();
+    status.set('disabled');
+    expect(run(authGuard)).toBe(true);
+  });
+
+  it('la pantalla de acceso solo se ve sin sesión', () => {
+    status.set('signed-in');
+    const result = run(guestGuard) as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/');
+    TestBed.resetTestingModule();
+    status.set('signed-out');
+    expect(run(guestGuard)).toBe(true);
+  });
+});
+
+describe('AuthService', () => {
+  function setup(session: unknown) {
+    let listener: (event: string, session: unknown) => void = () => {};
+    const client = {
+      auth: {
+        getSession: async () => ({ data: { session } }),
+        onAuthStateChange: (fn: typeof listener) => {
+          listener = fn;
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+        signUp: vi.fn(async () => ({ data: { session: null }, error: null })),
+        signInWithPassword: vi.fn(async () => ({
+          data: {},
+          error: { code: 'invalid_credentials', message: 'Invalid login credentials' },
+        })),
+      },
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: SUPABASE, useValue: client }] });
+    return { auth: TestBed.inject(AuthService), emit: (s: unknown) => listener('X', s), client };
+  }
+
+  it('recupera la sesión guardada', async () => {
+    const { auth } = setup({ user: { id: 'u1', email: 'lu@example.com' } });
+    expect(auth.status()).toBe('loading');
+    await auth.init();
+    expect(auth.status()).toBe('signed-in');
+    expect(auth.email()).toBe('lu@example.com');
+  });
+
+  it('avisa solo cuando cambia el usuario', async () => {
+    vi.useFakeTimers();
+    const { auth, emit } = setup(null);
+    await auth.init();
+    const seen: (string | null)[] = [];
+    auth.onUserChange((id) => seen.push(id));
+    emit({ user: { id: 'u1' } });
+    emit({ user: { id: 'u1' } }); // refresco del token: mismo usuario
+    emit(null);
+    vi.runAllTimers();
+    expect(seen).toEqual(['u1', null]);
+    vi.useRealTimers();
+  });
+
+  it('el registro avisa si hay que confirmar el correo', async () => {
+    const { auth } = setup(null);
+    await expect(auth.signUp('a@b.es', '12345678')).resolves.toEqual({
+      ok: true,
+      needsConfirmation: true,
+    });
+  });
+
+  it('traduce los errores', async () => {
+    const { auth } = setup(null);
+    await expect(auth.signInWithPassword('a@b.es', 'x')).resolves.toEqual({
+      ok: false,
+      message: 'Correo o contraseña incorrectos.',
+    });
+    expect(authErrorMessage({ code: 'lo_que_sea', message: '' })).toContain('Inténtalo');
+  });
+});

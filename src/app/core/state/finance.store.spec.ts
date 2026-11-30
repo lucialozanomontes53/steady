@@ -124,3 +124,56 @@ describe('FinanceStore', () => {
     expect(repo.saved?.salaryCents).toBe(150000);
   });
 });
+
+describe('FinanceStore · carga por usuario', () => {
+  class FlakyRepository extends FinanceRepository {
+    saves = 0;
+    fail = true;
+    override async load(): Promise<SteadyData | null> {
+      if (this.fail) throw new Error('offline');
+      return null;
+    }
+    override async save() {
+      this.saves++;
+    }
+  }
+
+  it('si la carga falla no guarda nada y permite reintentar', async () => {
+    const repo = new FlakyRepository();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: FinanceRepository, useValue: repo },
+        { provide: ClockService, useValue: { today: signal('2026-11-30') } },
+      ],
+    });
+    const store = TestBed.inject(FinanceStore);
+    await store.init();
+    store.setSalary(1000);
+    TestBed.tick();
+    expect(store.loadError()).toBe(true);
+    expect(repo.saves).toBe(0);
+
+    repo.fail = false;
+    await store.init();
+    TestBed.tick();
+    expect(store.loadError()).toBe(false);
+    expect(repo.saves).toBe(1);
+  });
+
+  it('reset deja la app vacía al cerrar sesión', async () => {
+    const repo = new FlakyRepository();
+    repo.fail = false;
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: FinanceRepository, useValue: repo },
+        { provide: ClockService, useValue: { today: signal('2026-11-30') } },
+      ],
+    });
+    const store = TestBed.inject(FinanceStore);
+    await store.init();
+    store.setSalary(1000);
+    await store.reset();
+    expect(store.salaryCents()).toBe(0);
+    expect(store.ready()).toBe(false);
+  });
+});
