@@ -32,6 +32,7 @@ con cuenta atrás y recordatorios.
 | #1 | 2026-11-30 | Base de la app: Resumen, Plan, Calendario, modo oscuro, `FinanceStore` con signals y persistencia local. |
 | #4 | 2026-11-30 | Cuentas con Supabase Auth (Google y correo), datos por usuario en Supabase con RLS, migración desde localStorage, pantallas `/entrar` y `/perfil`. |
 | #6 | 2026-11-30 | Páginas públicas `/privacidad` y `/condiciones` (requisito de Google OAuth), enlazadas desde `/entrar` y el perfil. |
+| #8 | 2026-11-30 | Entrar con Google en redes que bloquean supabase.co: Supabase vía `/sb` del propio dominio y Google Identity Services con `signInWithIdToken`. |
 
 ## Comandos
 
@@ -45,10 +46,13 @@ npm run env            # regenera src/environments/runtime-env.ts (lo hacen star
 
 ## Despliegue y configuración
 
-- Vercel (proyecto `luu52/steady`): cada rama tiene preview; `vercel.json` fija `npm run build` y el rewrite SPA.
+- Vercel (proyecto `luu52/steady`): cada rama tiene preview; `vercel.json` fija `npm run build`, el proxy `/sb/*` → Supabase y el rewrite SPA.
+- **El navegador nunca habla con supabase.co** en Vercel: usa `https://<dominio>/sb` (`useProxy`, activo con `VERCEL=1`). Motivo: en algunas redes españolas / Safari con Relay privado supabase.co no conecta. Si cambia el proyecto de Supabase, cambiar también el destino en `vercel.json`.
 - Variables (Production **y** Preview): `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (claves públicas). Se leen en el build con `scripts/set-env.mjs`; sin ellas la app arranca en **modo local** (sin cuentas). Tras cambiarlas hay que redesplegar.
 - Supabase: proyecto `nvhtyxqzlbafetvaooma`. Esquema en `supabase/migrations/`. Guía paso a paso (Google OAuth, Redirect URLs, Vercel) en `docs/supabase.md`.
-- En Supabase → URL Configuration, cada dominio desde el que se entra (producción, previews, localhost) debe estar en *Redirect URLs*; si no, Google devuelve a la *Site URL*.
+- **Google**: botón oficial de Google Identity Services (invisible, encima de nuestro botón) → ID token con nonce → `signInWithIdToken`. Cada dominio desde el que se entra debe estar en Google Cloud → Clients → *Authorized JavaScript origins* (producción, preview de la rama, `http://localhost`, `http://localhost:4200`); si no, error `origin_mismatch`. ID de cliente (público) en `supabase.client.ts` o `GOOGLE_CLIENT_ID`.
+- Si el script de Google no carga, se usa la redirección clásica: entonces cada dominio debe estar también en Supabase → URL Configuration → *Redirect URLs*.
+- Enlaces de correo: la app valida `?token_hash=&type=` (plantilla de Supabase descrita en `docs/supabase.md`).
 - La consola del navegador dice al arrancar si la app está en modo cuentas o local (`Steady: …`).
 
 ## Estructura
@@ -63,7 +67,8 @@ src/app/
       supabase.repository.ts        # Una fila por usuario en `steady_data`, escrituras agrupadas (600 ms)
       default-data.ts               # Datos iniciales + normalización/migraciones
     auth/
-      supabase.client.ts            # Token SUPABASE (cliente o null) + `supabaseConfigured`
+      supabase.client.ts            # Token SUPABASE (cliente o null), `supabaseConfigured`, URL vía /sb, GOOGLE_CLIENT_ID
+      google-identity.ts            # Carga Google Identity Services y pinta su botón (nonce SHA-256)
       auth.service.ts               # Sesión como signals, Google / correo, nombre y foto
       session.service.ts            # Carga datos al entrar, vacía la app al salir
       auth.guards.ts                # authGuard / guestGuard
@@ -120,6 +125,7 @@ Hecho:
 - [x] Base (PR #1, mergeado el 2026-11-30): sueldo, gastos fijos con día/periodicidad, ahorro % / €, ocio, próximos cargos con cuenta atrás, calendario mensual, recordatorios, alertas de exceso, Nuevo mes, modo oscuro, persistencia local.
 - [x] Cuentas (PR #4, mergeado el 2026-11-30): Supabase Auth con Google y correo, datos por usuario con RLS, migración desde localStorage, perfil y cerrar sesión.
 - [x] Privacidad y condiciones (PR #6, mergeado el 2026-11-30).
+- [x] Google en Safari/iPhone y redes que bloquean supabase.co (PR #8, mergeado el 2026-11-30).
 
 Siguiente (elegido por Lu):
 - [ ] Historial de meses (UI sobre `history`).
