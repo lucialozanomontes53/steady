@@ -39,6 +39,9 @@ export class FinanceStore {
 
   private readonly state = signal<SteadyData>(createDefaultData(this.clock.today()));
   private readonly hydrated = signal(false);
+  private readonly loadFailed = signal(false);
+  /** Evita que una carga lenta pise a otra más reciente (cambio rápido de cuenta). */
+  private loadId = 0;
 
   constructor() {
     effect(() => {
@@ -47,12 +50,43 @@ export class FinanceStore {
     });
   }
 
-  /** Carga los datos guardados. Se llama una vez al arrancar (ver `app.config.ts`). */
+  /**
+   * Carga los datos guardados. Se llama al arrancar (ver `app.config.ts`) y cada vez
+   * que entra un usuario. Si la carga falla no se guarda nada, para no sobrescribir
+   * los datos buenos con los de por defecto.
+   */
   async init(): Promise<void> {
-    const stored = normalizeData(await this.repository.load(), this.clock.today());
-    if (stored) this.state.set(stored);
-    this.hydrated.set(true);
+    const id = ++this.loadId;
+    this.hydrated.set(false);
+    this.loadFailed.set(false);
+    try {
+      const raw = await this.repository.load();
+      if (id !== this.loadId) return;
+      this.state.set(normalizeData(raw, this.clock.today()) ?? createDefaultData(this.clock.today()));
+      this.hydrated.set(true);
+    } catch (error) {
+      if (id !== this.loadId) return;
+      console.error('Steady: no se han podido cargar los datos', error);
+      this.loadFailed.set(true);
+    }
   }
+
+  /** Al cerrar sesión: sube lo pendiente y deja la app vacía. */
+  async reset(): Promise<void> {
+    await this.repository.flush();
+    this.loadId++;
+    this.hydrated.set(false);
+    this.loadFailed.set(false);
+    this.state.set(createDefaultData(this.clock.today()));
+  }
+
+  /** Escribe ya los cambios pendientes de guardar. */
+  flush(): Promise<void> {
+    return this.repository.flush();
+  }
+
+  readonly ready = this.hydrated.asReadonly();
+  readonly loadError = this.loadFailed.asReadonly();
 
   // ---------------------------------------------------------------------------
   // Lectura directa del estado
