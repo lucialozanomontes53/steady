@@ -23,17 +23,33 @@ export class AuthService {
   readonly user = computed<User | null>(() => this.session()?.user ?? null);
   readonly userId = computed(() => this.user()?.id ?? null);
   readonly email = computed(() => this.user()?.email ?? '');
+  /**
+   * Datos de perfil: primero los del usuario y, si faltan, los de sus identidades
+   * (Google). Si la cuenta se creó con correo y luego entró con Google, la foto
+   * solo está en la identidad de Google.
+   */
+  private readonly profileData = computed<Record<string, unknown>[]>(() => {
+    const user = this.user();
+    if (!user) return [];
+    const identities = (user.identities ?? []).map((i) => i.identity_data ?? {});
+    return [user.user_metadata ?? {}, ...identities];
+  });
+
   /** Nombre visible: el que puso el usuario o el que trae Google. Solo para mostrar. */
   readonly displayName = computed(() => {
-    const meta = this.user()?.user_metadata ?? {};
-    return String(meta['display_name'] ?? meta['full_name'] ?? meta['name'] ?? '').trim();
+    const [own = {}, ...rest] = this.profileData();
+    if (typeof own['display_name'] === 'string' && own['display_name'].trim()) {
+      return own['display_name'].trim();
+    }
+    return firstString([own, ...rest], ['full_name', 'name']) ?? '';
   });
+
   /** Foto de perfil de Google, si la hay. */
   readonly avatarUrl = computed(() => {
-    const meta = this.user()?.user_metadata ?? {};
-    const url = meta['avatar_url'] ?? meta['picture'];
-    return typeof url === 'string' && url.startsWith('https://') ? url : null;
+    const url = firstString(this.profileData(), ['avatar_url', 'picture']);
+    return url?.startsWith('https://') ? url : null;
   });
+
   /** Cómo entra: 'google', 'email'… */
   readonly providers = computed<string[]>(() => {
     const app = this.user()?.app_metadata ?? {};
@@ -119,6 +135,17 @@ export class AuthService {
   async signOut(): Promise<void> {
     await this.client?.auth.signOut();
   }
+}
+
+/** Primer texto no vacío de `keys` en la lista de objetos. */
+function firstString(sources: Record<string, unknown>[], keys: string[]): string | null {
+  for (const source of sources) {
+    for (const key of keys) {
+      const value = source[key];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+  }
+  return null;
 }
 
 function disabled(): AuthResult {
