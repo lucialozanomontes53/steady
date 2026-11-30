@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormField, email, form, required, submit, validate } from '@angular/forms/signals';
 import { AuthResult, AuthService } from '../../core/auth/auth.service';
 import { rememberReturnUrl, takeReturnUrl } from '../../core/auth/return-url';
@@ -18,7 +19,7 @@ export const MIN_PASSWORD = 8;
  */
 @Component({
   selector: 'app-login',
-  imports: [FormField],
+  imports: [FormField, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

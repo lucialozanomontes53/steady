@@ -8,6 +8,19 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
+  // Páginas legales: públicas, con o sin sesión.
+  {
+    path: 'privacidad',
+    title: 'Privacidad · Steady',
+    data: { doc: 'privacidad' },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+  },
+  {
+    path: 'condiciones',
+    title: 'Condiciones · Steady',
+    data: { doc: 'condiciones' },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+  },
   {
     path: '',
     canActivateChild: [authGuard],
