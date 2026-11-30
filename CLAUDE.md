@@ -31,6 +31,7 @@ con cuenta atrás y recordatorios.
 |----|-------|-----|
 | #1 | 2026-11-30 | Base de la app: Resumen, Plan, Calendario, modo oscuro, `FinanceStore` con signals y persistencia local. |
 | #4 | 2026-11-30 | Cuentas con Supabase Auth (Google y correo), datos por usuario en Supabase con RLS, migración desde localStorage, pantallas `/entrar` y `/perfil`. |
+| #6 | 2026-11-30 | Páginas públicas `/privacidad` y `/condiciones` (requisito de Google OAuth), enlazadas desde `/entrar` y el perfil. |
 
 ## Comandos
 
@@ -79,12 +80,13 @@ src/app/
     calendar/                       # Cuadrícula mensual + lista de próximos cargos
     auth/                           # /entrar: Google o correo (entrar / crear cuenta)
     profile/                        # /perfil: foto, nombre, cuenta, tema, cerrar sesión
+    legal/                          # /privacidad y /condiciones (responsable y contacto en legal.config.ts)
   shared/
     pipes/                          # money, monthLabel, shortDate
     ui/                             # upcoming-list, alert-list, labels
 ```
 
-Rutas (lazy): `/entrar` (sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/perfil`.
+Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/perfil`.
 
 ## Modelo de datos (resumen)
 
@@ -109,12 +111,15 @@ Rutas (lazy): `/entrar` (sin sesión) y, protegidas con `authGuard`, `/` Resumen
 - **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
 - Confirmaciones en línea (sin `confirm()` ni popups).
+- **Textos legales**: privacidad y condiciones en español, cortos y fieles a lo que hace la app. Si cambia qué datos se guardan o los proveedores (Supabase, Vercel, Google), actualizar `/privacidad` y la fecha en `legal.config.ts`. El borrado de cuenta se pide por correo hasta que exista un botón.
+- Producción: `https://steady-vert-chi.vercel.app` (URLs de privacidad y condiciones registradas en Google Auth Platform → Branding).
 
 ## Roadmap
 
 Hecho:
 - [x] Base (PR #1, mergeado el 2026-11-30): sueldo, gastos fijos con día/periodicidad, ahorro % / €, ocio, próximos cargos con cuenta atrás, calendario mensual, recordatorios, alertas de exceso, Nuevo mes, modo oscuro, persistencia local.
 - [x] Cuentas (PR #4, mergeado el 2026-11-30): Supabase Auth con Google y correo, datos por usuario con RLS, migración desde localStorage, perfil y cerrar sesión.
+- [x] Privacidad y condiciones (PR #6, mergeado el 2026-11-30).
 
 Siguiente (elegido por Lu):
 - [ ] Historial de meses (UI sobre `history`).
