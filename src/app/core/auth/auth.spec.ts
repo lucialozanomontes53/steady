@@ -68,6 +68,21 @@ describe('AuthService', () => {
     expect(auth.email()).toBe('lu@example.com');
   });
 
+  it('saca nombre, foto y método de acceso del usuario', async () => {
+    const { auth } = setup({
+      user: {
+        id: 'u1',
+        email: 'lu@example.com',
+        app_metadata: { provider: 'google', providers: ['google'] },
+        user_metadata: { full_name: 'Lu', avatar_url: 'https://foto.example/lu.png' },
+      },
+    });
+    await auth.init();
+    expect(auth.displayName()).toBe('Lu');
+    expect(auth.avatarUrl()).toBe('https://foto.example/lu.png');
+    expect(auth.providers()).toEqual(['google']);
+  });
+
   it('avisa solo cuando cambia el usuario', async () => {
     vi.useFakeTimers();
     const { auth, emit } = setup(null);
