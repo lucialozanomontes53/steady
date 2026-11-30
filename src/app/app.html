@@ -4,13 +4,17 @@
     Steady
   </a>
 
-  <nav class="nav" aria-label="Secciones">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-      >Resumen</a
-    >
-    <a routerLink="/plan" routerLinkActive="active">Plan</a>
-    <a routerLink="/calendario" routerLinkActive="active">Calendario</a>
-  </nav>
+  @if (auth.status() !== 'signed-out') {
+    <nav class="nav" aria-label="Secciones">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+        >Resumen</a
+      >
+      <a routerLink="/plan" routerLinkActive="active">Plan</a>
+      <a routerLink="/calendario" routerLinkActive="active">Calendario</a>
+    </nav>
+  } @else {
+    <span class="spacer"></span>
+  }
 
   <button
     type="button"
@@ -65,8 +69,47 @@
       }
     }
   </button>
+
+  @if (auth.status() === 'signed-in') {
+    <button
+      type="button"
+      class="avatar"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="account-menu"
+      [attr.aria-label]="'Cuenta de ' + auth.email()"
+      [title]="auth.email()"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      {{ initial() }}
+    </button>
+  }
 </header>
 
+@if (menuOpen() && auth.status() === 'signed-in') {
+  <div id="account-menu" class="account card">
+    <div class="grow">
+      <p class="small muted">Sesión iniciada como</p>
+      <p class="ellipsis">{{ auth.email() }}</p>
+    </div>
+    <button type="button" class="btn" [disabled]="signingOut()" (click)="signOut()">
+      {{ signingOut() ? 'Saliendo…' : 'Cerrar sesión' }}
+    </button>
+  </div>
+}
+
 <main class="content">
+  @if (store.loadError()) {
+    <div class="sync-banner" role="alert">
+      <span class="grow">No se han podido cargar tus datos. Revisa la conexión.</span>
+      <button type="button" class="btn" (click)="store.init()">Reintentar</button>
+    </div>
+  }
+  @if (saveError?.()) {
+    <div class="sync-banner" role="status">
+      <span class="grow"
+        >Los últimos cambios no se han guardado en la nube. Se reintentará solo.</span
+      >
+    </div>
+  }
   <router-outlet />
 </main>
