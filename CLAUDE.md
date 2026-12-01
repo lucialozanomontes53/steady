@@ -42,6 +42,7 @@ con cuenta atrás y recordatorios.
 | #22 | 2026-12-01 | **Día de cobro** (el mes va de cobro a cobro), tarjeta **Ingresos del mes** (sueldo cobrado con fecha + ingresos extra con origen, suman al ocio), ingresos en calendario e historial. |
 | #24 | 2026-12-01 | Sin check de «Sueldo cobrado»; el número grande del Resumen es el **total del mes** (sueldo + extras) con desglose debajo; sin «de X» bajo Ocio restante; campos de fecha en **día/mes/año**. |
 | #26 | 2026-12-01 | Arreglo: en una cuenta sin meses cerrados, elegir el día de cobro abre el mes en curso en vez de pedir cerrar el anterior. |
+| #28 | 2026-12-01 | **Logo** (pulso que se calma, azul) como favicon, icono de iPhone y en la cabecera; **paleta azul, blanca y negra**; campo de fecha que ya no se desborda; cargos pagados con su color en el calendario. |
 
 ## Comandos
 
@@ -132,6 +133,8 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Fechas**: los campos de fecha usan `.date-field` (styles.css): texto `dd/mm/aaaa` (pipe `dmy`) con el input nativo invisible encima, que abre el calendario del sistema tocando en cualquier parte. Las fechas de las listas siguen como «mar, 1 dic» (`shortDate`), decidido con Lu.
 - **Día de cobro**: se elige al editar el sueldo, en la misma fila que el importe, con el selector de fecha nativo (calendario del iPhone) que cubre toda la fila; se usa el día de la fecha elegida. Lu rechazó el `<select>` y la cuadrícula de días.
 - **Recordatorios**: banners discretos dentro de la app (descartables) + notificaciones nativas opcionales con permiso explícito. Solo avisan con la app abierta (avisos con la app cerrada requerirían push + servidor).
+- **Logo**: «pulso que se calma» (onda que se aquieta y sigue recta, degradado de azul suave a blanco sobre fondo azul #3d72aa→#1d406b). Lo eligió Lu entre varias propuestas; no quiere el punto dorado al final. Se regenera con `NODE_PATH=$(npm root -g) node scripts/make-icons.mjs` (`favicon.svg`, `apple-touch-icon.png` y PNG temporales para `favicon.ico`). La cabecera y `/entrar` usan `favicon.svg` como marca.
+- **Paleta** (Lu: tonos azulados, blancos y negros; ya no verde ni dorado): acento y ahorro `#2d5f93` (oscuro `#8fb8e6`), gastos fijos gris oscuro `#3a4350` (oscuro `#a7b0bc`), ocio azul claro `#8bb0d9` (oscuro `#4e79a8`), fondos neutros fríos. Los colores elegibles de cada gasto (`.c-<color>`) no cambian.
 - **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
 - **Me deben**: apunte aparte, lo cobrado no cambia sueldo ni ocio. En el Resumen solo aparece una línea si hay algo pendiente. Datos antiguos sin `receivables` se completan en `normalizeData` (cambio aditivo, `schemaVersion` sigue en 1).
@@ -141,7 +144,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Cargos del mes**: una sola tarjeta (Lu pidió fusionar «Próximos cargos» y «Pagos del mes»): check y cuenta atrás por cargo («Hace N días» si se pasó sin marcar) y «Después» con los cargos que caen el mes siguiente.
 - **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente. La barra avanza por nº de cargos (no por importe), igual que «X de Y pagados».
 - **Historial**: página aparte enlazada desde el Resumen, no en la barra (ya hay cinco secciones). Muestra el ahorro apartado total y cada mes desplegable.
-- **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; se buscan por fecha en el mes abierto y en el historial, porque un mes de cobro cruza dos meses naturales). También los ingresos: sueldo el día de cobro (previsto, solo con borde, hasta que llega) e ingresos extra, en verde con «+». En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); pagados en gris. Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
+- **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; se buscan por fecha en el mes abierto y en el historial, porque un mes de cobro cruza dos meses naturales). También los ingresos: sueldo el día de cobro (previsto, solo con borde, hasta que llega) e ingresos extra, en el color de acento con «+». En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); los pagados conservan su color y no llevan marca (Lu no quiere gris ni ✓); el detalle del día dice «Pagado». Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - Confirmaciones en línea (sin `confirm()` ni popups).
@@ -163,6 +166,7 @@ Hecho:
 - [x] Día de cobro e ingresos extra (PR #22, mergeado el 2026-12-01).
 - [x] Total del mes, sin check de sueldo y fechas día/mes/año (PR #24, mergeado el 2026-12-01).
 - [x] Día de cobro en cuentas nuevas sin pedir cierre (PR #26, mergeado el 2026-12-01).
+- [x] Logo y paleta azul, blanca y negra (PR #28, mergeado el 2026-12-01).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
