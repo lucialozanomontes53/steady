@@ -235,6 +235,10 @@ export interface Charge {
 export interface MonthCharge extends Charge {
   key: string;
   paid: boolean;
+  /** Días hasta el cargo (negativo = ya pasó la fecha). */
+  daysLeft: number;
+  /** Sin pagar y dentro de la ventana de aviso (o con la fecha ya pasada). */
+  remind: boolean;
 }
 
 /** Cargo próximo con su cuenta atrás ya calculada. */

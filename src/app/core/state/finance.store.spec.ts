@@ -231,6 +231,20 @@ describe('FinanceStore', () => {
       expect(store.nextCharge()?.date).toBe('2026-12-21');
     });
 
+    it('cada cargo del mes lleva su cuenta atrás y lo del mes siguiente va aparte', () => {
+      today.set('2026-11-20');
+      const rent = store.addFixedExpense({ ...base, name: 'Alquiler', amountCents: 80000, chargeDay: 1 });
+      store.addFixedExpense({ ...base, name: 'Gimnasio', amountCents: 3000, chargeDay: 21 });
+
+      const [r, g] = store.monthCharges();
+      expect(r).toMatchObject({ daysLeft: -19, remind: true });
+      expect(g).toMatchObject({ daysLeft: 1, remind: true });
+
+      store.toggleChargePaid(rent.id, '2026-11-01');
+      expect(store.monthCharges()[0].remind).toBe(false);
+      expect(store.upcomingAfterPeriod().map((c) => c.date)).toEqual(['2026-12-01']); // el gimnasio aún cae este mes
+    });
+
     it('Nuevo mes guarda los cargos con su estado y empieza sin pagos', () => {
       const rent = store.addFixedExpense({
         ...base,

@@ -7,26 +7,6 @@
   border-color: transparent;
 }
 
-.next {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.next-when {
-  font-size: 1.5rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.next-amount {
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
 .new-month {
   display: flex;
   flex-wrap: wrap;
