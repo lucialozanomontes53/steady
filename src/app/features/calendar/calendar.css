@@ -115,6 +115,26 @@
   color: var(--muted);
 }
 
+/* Ingresos: color de acento y "+" delante; el sueldo previsto, solo con borde. */
+.tag.income,
+.color-dot.income {
+  --c: var(--accent);
+}
+
+.tag.income.expected {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--muted);
+}
+
+.income {
+  color: var(--accent);
+}
+
+.tag.income {
+  color: var(--text);
+}
+
 .tag.more {
   background: none;
   color: var(--muted);

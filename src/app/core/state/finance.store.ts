@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import {
   AppAlert,
+  ExtraIncome,
   FixedExpense,
   LeisureExpense,
   MonthCharge,
@@ -21,14 +22,13 @@ import { ClockService } from '../services/clock.service';
 import {
   addDays,
   chargeKey,
-  chargesInMonth,
+  chargesInRange,
   countdownLabel,
-  daysInMonth,
   diffDays,
-  makeIsoDate,
-  monthKeyOf,
   nextChargeDate,
-  parseMonthKey,
+  nextPeriod,
+  periodOf,
+  periodRange,
 } from '../utils/date.utils';
 import { formatCents } from '../utils/money';
 import { newId } from '../utils/id';
@@ -114,6 +114,10 @@ export class FinanceStore {
   readonly today = this.clock.today;
   readonly data = this.state.asReadonly();
   readonly salaryCents = computed(() => this.state().salaryCents);
+  /** Día de cobro elegido (o `null`); `payday` es el que se usa para los cálculos. */
+  readonly salaryDay = computed(() => this.state().salaryDay);
+  readonly payday = computed(() => this.salaryDay() ?? 1);
+  readonly salaryReceivedOn = computed(() => this.state().currentMonth.salaryReceivedOn);
   readonly fixedExpenses = computed(() => this.state().fixedExpenses);
   readonly savings = computed(() => this.state().savings);
   readonly settings = computed(() => this.state().settings);
@@ -123,13 +127,52 @@ export class FinanceStore {
   );
   readonly history = computed(() => this.state().history);
 
-  /** Primer y último día del mes abierto (los gastos puntuales se apuntan dentro de él). */
+  /**
+   * Primer y último día del mes abierto: de día de cobro a día de cobro (los gastos e
+   * ingresos se apuntan dentro). Si el sueldo llegó unos días antes (p. ej. porque el día
+   * de cobro caía en fin de semana), el periodo empieza ese día.
+   */
   readonly periodBounds = computed(() => {
-    const { year, month } = parseMonthKey(this.period());
-    return {
-      first: makeIsoDate(year, month, 1),
-      last: makeIsoDate(year, month, daysInMonth(year, month)),
-    };
+    const range = periodRange(this.period(), this.payday());
+    const received = this.salaryReceivedOn();
+    const early = received && received < range.first && diffDays(received, range.first) <= 10;
+    return early ? { ...range, first: received } : range;
+  });
+
+  /** Día en que debería llegar el sueldo de este mes (`null` si no hay día de cobro). */
+  readonly expectedSalaryDate = computed(() =>
+    this.salaryDay() ? periodRange(this.period(), this.payday()).first : null,
+  );
+
+  /** Lo que ya ha entrado: el sueldo si está marcado como cobrado y los extras. */
+  readonly receivedIncomeCents = computed(
+    () => (this.salaryReceivedOn() ? this.salaryCents() : 0) + this.extraIncomeCents(),
+  );
+
+  /** Periodo al que pertenece hoy según el día de cobro. */
+  readonly todayPeriod = computed(() => periodOf(this.today(), this.payday()));
+
+  /** Ingresos extra del mes, el más reciente primero. */
+  readonly incomes = computed(() =>
+    [...this.state().currentMonth.incomes].sort((a, b) => b.date.localeCompare(a.date)),
+  );
+
+  readonly extraIncomeCents = computed(() =>
+    this.state().currentMonth.incomes.reduce((sum, i) => sum + i.amountCents, 0),
+  );
+
+  /** Todo lo que entra este mes: sueldo más ingresos extra. */
+  readonly incomeCents = computed(() => this.salaryCents() + this.extraIncomeCents());
+
+  /** Orígenes ya usados, para sugerirlos al apuntar otro ingreso. */
+  readonly knownIncomeSources = computed(() => {
+    const byKey = new Map<string, string>();
+    const all = [
+      ...this.state().history.flatMap((h) => h.incomes),
+      ...this.state().currentMonth.incomes,
+    ];
+    for (const i of all) byKey.set(i.source.toLocaleLowerCase('es'), i.source);
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
   });
 
   /** Lo gastado este mes por categoría, de más a menos (solo las que tienen algo). */
@@ -154,8 +197,8 @@ export class FinanceStore {
 
   /** Cargos fijos que caen en el mes en curso (respetando trimestrales y anuales). */
   readonly chargesThisPeriod = computed(() => {
-    const { year, month } = parseMonthKey(this.period());
-    return chargesInMonth(this.fixedExpenses(), year, month);
+    const { first, last } = this.periodBounds();
+    return chargesInRange(this.fixedExpenses(), first, last);
   });
 
   readonly fixedCents = computed(() =>
@@ -204,8 +247,9 @@ export class FinanceStore {
     return salary > 0 ? (this.savingsCents() / salary) * 100 : 0;
   });
 
+  /** Lo que queda para gastar tras fijos y ahorro (los ingresos extra suman aquí). */
   readonly leisureBudgetCents = computed(
-    () => this.salaryCents() - this.fixedCents() - this.savingsCents(),
+    () => this.incomeCents() - this.fixedCents() - this.savingsCents(),
   );
 
   readonly leisureSpentCents = computed(() =>
@@ -218,8 +262,14 @@ export class FinanceStore {
 
   readonly isOverBudget = computed(() => this.leisureBudgetCents() < 0);
 
-  /** El mes natural ya no coincide con el mes abierto: toca pulsar "Nuevo mes". */
-  readonly isPeriodStale = computed(() => monthKeyOf(this.today()) > this.period());
+  /** Hoy ya cae después del mes abierto (ha llegado el día de cobro): toca "Nuevo mes". */
+  readonly isPeriodStale = computed(() => this.today() > this.periodBounds().last);
+
+  /** Faltan 3 días o menos para el día de cobro: puede que el sueldo llegue antes. */
+  readonly paydaySoon = computed(() => {
+    if (!this.salaryDay() || this.isPeriodStale()) return false;
+    return diffDays(this.today(), this.periodBounds().last) < 3;
+  });
 
   // ---------------------------------------------------------------------------
   // Próximos cargos y recordatorios
@@ -270,7 +320,7 @@ export class FinanceStore {
       alerts.push({
         id: 'over-budget',
         level: 'warning',
-        message: `Gastos fijos y ahorro superan tu sueldo en ${formatCents(-this.leisureBudgetCents())}.`,
+        message: `Gastos fijos y ahorro superan lo que entra este mes en ${formatCents(-this.leisureBudgetCents())}.`,
       });
     } else if (this.leisureRemainingCents() < 0) {
       alerts.push({
@@ -385,6 +435,40 @@ export class FinanceStore {
 
   setSalary(cents: number): void {
     this.patch({ salaryCents: Math.max(0, Math.round(cents)) });
+  }
+
+  /** Día de cobro (1-31) o `null` para usar el mes natural. */
+  setSalaryDay(day: number | null): void {
+    const valid = day !== null && Number.isInteger(day) && day >= 1 && day <= 31;
+    this.patch({ salaryDay: valid ? day : null });
+  }
+
+  /** Marca el día en que ha llegado el sueldo de este mes (`null` lo desmarca). */
+  setSalaryReceived(date: string | null): void {
+    this.state.update((s) => ({
+      ...s,
+      currentMonth: { ...s.currentMonth, salaryReceivedOn: date },
+    }));
+  }
+
+  /** Apunta un ingreso extra del mes abierto. */
+  addIncome(source: string, amountCents: number, date = this.today()): ExtraIncome {
+    const item: ExtraIncome = { id: newId(), source: source.trim(), amountCents, date };
+    this.state.update((s) => ({
+      ...s,
+      currentMonth: { ...s.currentMonth, incomes: [...s.currentMonth.incomes, item] },
+    }));
+    return item;
+  }
+
+  removeIncome(id: string): void {
+    this.state.update((s) => ({
+      ...s,
+      currentMonth: {
+        ...s.currentMonth,
+        incomes: s.currentMonth.incomes.filter((i) => i.id !== id),
+      },
+    }));
   }
 
   setSavings(rule: Partial<SavingsRule>): void {
@@ -541,7 +625,8 @@ export class FinanceStore {
    * caen en ese mes: los de otros meses se marcan cuando toque.
    */
   toggleChargePaid(expenseId: string, date: string): void {
-    if (monthKeyOf(date) !== this.period()) return;
+    const { first, last } = this.periodBounds();
+    if (date < first || date > last) return;
     const key = chargeKey(expenseId, date);
     this.state.update((s) => {
       const list = s.currentMonth.paidCharges;
@@ -564,6 +649,11 @@ export class FinanceStore {
       leisureBudgetCents: this.leisureBudgetCents(),
       leisureSpentCents: this.leisureSpentCents(),
       leisure: this.state().currentMonth.leisure,
+      first: this.periodBounds().first,
+      last: this.periodBounds().last,
+      salaryReceivedOn: this.salaryReceivedOn(),
+      incomes: this.state().currentMonth.incomes,
+      extraIncomeCents: this.extraIncomeCents(),
       charges: this.monthCharges().map((c) => ({
         expenseId: c.expense.id,
         name: c.expense.name,
@@ -572,12 +662,23 @@ export class FinanceStore {
         paid: c.paid,
       })),
     };
+    // Lo normal es cerrar al cobrar: el nuevo mes es el de hoy. Si se cierra antes de
+    // tiempo (el sueldo llegó antes), se pasa al siguiente.
     const today = this.today();
-    // Si se pulsa dentro del mismo mes natural, el nuevo periodo sigue siendo este mes.
+    const todayPeriod = this.todayPeriod();
+    const early = todayPeriod <= snapshot.period;
+    const period = early ? nextPeriod(snapshot.period) : todayPeriod;
     this.state.update((s) => ({
       ...s,
       history: [...s.history.filter((h) => h.period !== snapshot.period), snapshot],
-      currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
+      currentMonth: {
+        period,
+        // Si se cierra antes de tiempo es porque el sueldo ya ha llegado.
+        salaryReceivedOn: early ? today : null,
+        incomes: [],
+        leisure: [],
+        paidCharges: [],
+      },
     }));
   }
 

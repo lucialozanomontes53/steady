@@ -8,5 +8,5 @@ export const LEGAL = {
   /** Correo de contacto para privacidad y borrado de cuenta. */
   contactEmail: 'lucialozanomontes53@gmail.com',
   /** Última revisión de los textos. */
-  updated: '30 de noviembre de 2026',
+  updated: '1 de diciembre de 2026',
 } as const;

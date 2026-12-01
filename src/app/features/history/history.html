@@ -39,6 +39,11 @@
           >
             <span class="grow">
               <span class="month-name">{{ m.period | monthLabel }}</span>
+              @if (m.first && m.last && !m.first.endsWith('-01')) {
+                <span class="muted small range">
+                  {{ m.first | shortDate }} – {{ m.last | shortDate }}
+                </span>
+              }
               <span class="muted small meta">
                 Ocio
                 <span [class.negative]="m.overLeisure">{{ m.leisureSpentCents | money }}</span>
@@ -72,8 +77,19 @@
               <dl class="split">
                 <div>
                   <dt>Sueldo</dt>
-                  <dd class="amount">{{ m.salaryCents | money }}</dd>
+                  <dd class="amount">
+                    {{ m.salaryCents | money }}
+                    @if (m.salaryReceivedOn) {
+                      <span class="muted small">cobrado {{ m.salaryReceivedOn | shortDate }}</span>
+                    }
+                  </dd>
                 </div>
+                @if (m.extraIncomeCents > 0) {
+                  <div>
+                    <dt>Ingresos extra</dt>
+                    <dd class="amount income">+{{ m.extraIncomeCents | money }}</dd>
+                  </div>
+                }
                 <div>
                   <dt><span class="key fixed"></span>Gastos fijos</dt>
                   <dd class="amount">{{ m.fixedCents | money }}</dd>
@@ -96,6 +112,21 @@
                   </dd>
                 </div>
               </dl>
+
+              @if (m.incomes.length) {
+                <h2 class="section-title sub">Ingresos extra</h2>
+                <ul class="list">
+                  @for (i of m.incomes; track i.id) {
+                    <li>
+                      <div class="grow">
+                        <div class="ellipsis">{{ i.source }}</div>
+                        <div class="muted small">{{ i.date | shortDate }}</div>
+                      </div>
+                      <span class="amount income">+{{ i.amountCents | money }}</span>
+                    </li>
+                  }
+                </ul>
+              }
 
               <h2 class="section-title sub">Gastos fijos</h2>
               @if (m.charges.length) {

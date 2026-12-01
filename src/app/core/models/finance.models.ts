@@ -109,9 +109,25 @@ export interface LeisureExpense {
   category: SpendCategory;
 }
 
-/** Datos del mes en curso: lo que se reinicia con "Nuevo mes". */
+/** Dinero que entra aparte del sueldo (un extra, una venta, un regalo...). Suma al mes. */
+export interface ExtraIncome {
+  id: string;
+  /** De dónde viene: "Freelance", "Vinted", "Abuela"... */
+  source: string;
+  amountCents: number;
+  date: IsoDate;
+}
+
+/**
+ * Datos del mes en curso: lo que se reinicia con "Nuevo mes". El "mes" va de día de
+ * cobro a día de cobro (ver `periodRange`); `period` es el mes con el que se nombra.
+ */
 export interface MonthState {
   period: MonthKey;
+  /** Día en que se ha cobrado el sueldo de este mes; `null` = aún no se ha marcado. */
+  salaryReceivedOn: IsoDate | null;
+  /** Ingresos extra del mes (se suman a lo que hay para gastar). */
+  incomes: ExtraIncome[];
   leisure: LeisureExpense[];
   /**
    * Cargos del mes marcados como pagados, con clave `${expenseId}@${fecha}`
@@ -142,6 +158,13 @@ export interface MonthSnapshot {
   leisureBudgetCents: number;
   leisureSpentCents: number;
   leisure: LeisureExpense[];
+  /** Primer y último día del periodo (`null` en meses cerrados antes de guardarlo). */
+  first: IsoDate | null;
+  last: IsoDate | null;
+  /** Día en que se cobró el sueldo, si se marcó. */
+  salaryReceivedOn: IsoDate | null;
+  incomes: ExtraIncome[];
+  extraIncomeCents: number;
   /** Cargos del mes y si se marcaron como pagados (vacío en meses cerrados antes de guardarlo). */
   charges: SnapshotCharge[];
 }
@@ -214,6 +237,8 @@ export const SCHEMA_VERSION = 1;
 export interface SteadyData {
   schemaVersion: typeof SCHEMA_VERSION;
   salaryCents: number;
+  /** Día del mes en que se cobra el sueldo (1-31); `null` = el día 1 (mes natural). */
+  salaryDay: number | null;
   fixedExpenses: FixedExpense[];
   savings: SavingsRule;
   settings: Settings;
