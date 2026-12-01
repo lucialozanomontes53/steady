@@ -106,14 +106,6 @@ export class Calendar {
     return d.charges.map((c) => c.expense.name + (this.isPaid(c) ? ' (pagado)' : '')).join(', ');
   }
 
-  /**
-   * Letras de la palabra más larga (máx. 10): con eso se calcula el tamaño de letra de la
-   * etiqueta en el móvil. Los nombres de varias palabras pasan a dos líneas.
-   */
-  protected tagLength(name: string): number {
-    return Math.min(10, Math.max(3, ...name.split(/\s+/).map((w) => w.length)));
-  }
-
   protected move(delta: number): void {
     const { year, month } = this.view();
     this.view.set(addMonths(year, month, delta));
