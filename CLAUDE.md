@@ -43,6 +43,7 @@ con cuenta atrás y recordatorios.
 | #24 | 2026-12-01 | Sin check de «Sueldo cobrado»; el número grande del Resumen es el **total del mes** (sueldo + extras) con desglose debajo; sin «de X» bajo Ocio restante; campos de fecha en **día/mes/año**. |
 | #26 | 2026-12-01 | Arreglo: en una cuenta sin meses cerrados, elegir el día de cobro abre el mes en curso en vez de pedir cerrar el anterior. |
 | #28 | 2026-12-01 | **Logo** (pulso que se calma, azul) como favicon, icono de iPhone y en la cabecera; **paleta azul, blanca y negra**; campo de fecha que ya no se desborda; cargos pagados con su color en el calendario. |
+| #30 | 2026-12-01 | **Deslizar para borrar**: en todas las listas, deslizar la fila a la izquierda muestra la papelera (sustituye las X y las confirmaciones «Eliminar / No»). |
 
 ## Comandos
 
@@ -101,7 +102,7 @@ src/app/
     legal/                          # /privacidad y /condiciones (responsable y contacto en legal.config.ts)
   shared/
     pipes/                          # money, monthLabel, shortDate
-    ui/                             # upcoming-list, alert-list, labels, fade-overflow (desvanece texto que no cabe)
+    ui/                             # upcoming-list, alert-list, labels, fade-overflow (desvanece texto que no cabe), swipe-row (deslizar para borrar)
 ```
 
 Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/compras`, `/historial` (fuera de la barra; se entra desde «Meses anteriores» en el Resumen), `/perfil`.
@@ -148,6 +149,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - Confirmaciones en línea (sin `confirm()` ni popups).
+- **Borrar**: siempre deslizando la fila a la izquierda (estilo iOS, pedido por Lu) con `<li appSwipeRow (swipeDelete)="…" [deleteLabel]="…">`; nada de X ni «Eliminar / No». Una fila abierta a la vez; tocar fuera la cierra sin pulsar nada; `swipeDisabled` mientras se edita. Con ratón se arrastra; con teclado, Tab hasta la papelera. Hueco de 16 px entre el contenido y la papelera (pedido por Lu). Las X de los banners de aviso se quedan (descartan, no borran).
 - **Textos legales**: privacidad y condiciones en español, cortos y fieles a lo que hace la app. Si cambia qué datos se guardan o los proveedores (Supabase, Vercel, Google), actualizar `/privacidad` y la fecha en `legal.config.ts`. El borrado de cuenta se pide por correo hasta que exista un botón.
 - Producción: `https://steady-vert-chi.vercel.app` (URLs de privacidad y condiciones registradas en Google Auth Platform → Branding).
 
@@ -167,6 +169,7 @@ Hecho:
 - [x] Total del mes, sin check de sueldo y fechas día/mes/año (PR #24, mergeado el 2026-12-01).
 - [x] Día de cobro en cuentas nuevas sin pedir cierre (PR #26, mergeado el 2026-12-01).
 - [x] Logo y paleta azul, blanca y negra (PR #28, mergeado el 2026-12-01).
+- [x] Deslizar para borrar (PR #30, mergeado el 2026-12-01).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
