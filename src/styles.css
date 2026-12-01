@@ -400,6 +400,60 @@ a {
   appearance: none;
 }
 
+/*
+ * Campo de fecha que siempre se lee día/mes/año (el nativo usa el formato del
+ * navegador): se ve el texto y encima va el input de fecha invisible, que al tocarlo
+ * en cualquier parte abre el selector del sistema (calendario del iPhone).
+ */
+.date-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.date-field svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.date-field .placeholder {
+  color: var(--muted);
+}
+
+.date-field input {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.date-field input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.date-field:focus-within {
+  border-color: var(--accent);
+}
+
 .input:focus,
 .select:focus {
   outline: none;

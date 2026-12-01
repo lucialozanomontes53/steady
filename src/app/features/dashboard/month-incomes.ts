@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { FinanceStore } from '../../core/state/finance.store';
 import { parseEuroInput } from '../../core/utils/money';
-import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
+import { ShortDatePipe, DmyPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
 interface IncomeDraft {
@@ -17,7 +17,7 @@ interface IncomeDraft {
  */
 @Component({
   selector: 'app-month-incomes',
-  imports: [FormField, MoneyPipe, ShortDatePipe],
+  imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe],
   template: `
     <section class="card" aria-labelledby="incomes-title">
       <div class="section-head">
@@ -48,15 +48,33 @@ interface IncomeDraft {
           [class.invalid]="incomeForm.amount().touched() && incomeForm.amount().invalid()"
           [formField]="incomeForm.amount"
         />
-        <input
-          class="input"
-          type="date"
-          aria-label="Fecha"
-          [min]="store.periodBounds().first"
-          [max]="store.periodBounds().last"
-          [class.invalid]="incomeForm.date().invalid()"
-          [formField]="incomeForm.date"
-        />
+        <span class="input date-field" [class.invalid]="incomeForm.date().invalid()">
+          @if (incomeForm.date().value(); as d) {
+            <span>{{ d | dmy }}</span>
+          } @else {
+            <span class="placeholder">dd/mm/aaaa</span>
+          }
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+          <input
+            type="date"
+            aria-label="Fecha"
+            [min]="store.periodBounds().first"
+            [max]="store.periodBounds().last"
+            [formField]="incomeForm.date"
+          />
+        </span>
         <button type="submit" class="btn btn-primary">Añadir</button>
       </form>
 
@@ -159,5 +177,4 @@ export class MonthIncomes {
       return undefined;
     });
   }
-
 }

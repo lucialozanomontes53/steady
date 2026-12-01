@@ -16,3 +16,13 @@ export class ShortDatePipe implements PipeTransform {
     return formatShortDate(iso);
   }
 }
+
+/** "2026-11-30" → "30/11/2026" (vacío si no hay fecha). */
+@Pipe({ name: 'dmy' })
+export class DmyPipe implements PipeTransform {
+  transform(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const [year, month, day] = iso.split('-');
+    return `${day}/${month}/${year}`;
+  }
+}
