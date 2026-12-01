@@ -17,11 +17,13 @@ export class SalarySummary {
   protected readonly draft = signal('');
   /** Día de cobro en edición (1 = mes natural). */
   protected readonly dayDraft = signal(1);
+  /** La cuadrícula de días solo se abre al tocar «Día de cobro». */
+  protected readonly pickingDay = signal(false);
   protected readonly paydayHint = computed(() => {
     const d = this.dayDraft();
     if (d === 1) return 'Tu mes va del 1 al último día.';
-    if (d >= 29) return `Tu mes va del ${d} al ${d - 1} (en meses cortos, desde el último día).`;
-    return `Tu mes va del ${d} al ${d - 1} del mes siguiente.`;
+    const note = d >= 29 ? ' En meses más cortos, desde el último día.' : '';
+    return `Tu mes va del ${d} al ${d - 1} del mes siguiente.${note}`;
   });
   protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
   protected readonly invalid = computed(() => parseEuroInput(this.draft()) === null);
@@ -40,8 +42,14 @@ export class SalarySummary {
   protected startEdit(): void {
     this.draft.set(centsToInput(this.store.salaryCents()));
     this.dayDraft.set(this.store.salaryDay() ?? 1);
+    this.pickingDay.set(false);
     this.editing.set(true);
     queueMicrotask(() => this.input()?.nativeElement.select());
+  }
+
+  protected pickDay(day: number): void {
+    this.dayDraft.set(day);
+    this.pickingDay.set(false);
   }
 
   protected save(): void {

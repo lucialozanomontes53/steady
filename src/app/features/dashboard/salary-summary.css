@@ -130,15 +130,40 @@
 
 .payday {
   flex: 1 1 100%;
-  margin: 4px 0 4px;
-  padding: 0;
-  border: 0;
   min-width: 0;
 }
 
-.payday legend {
-  padding: 0;
-  margin-bottom: 8px;
+.payday-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.payday-value {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.chevron {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.chevron.open {
+  transform: rotate(180deg);
+}
+
+.payday .days {
+  margin: 10px auto 0;
 }
 
 /* Cuadrícula de días como la del calendario: 7 columnas, círculos discretos. */

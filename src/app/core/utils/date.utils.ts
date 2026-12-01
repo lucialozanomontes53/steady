@@ -138,39 +138,31 @@ export function chargesInRange(
 // Periodos de cobro: el "mes" de Steady va de día de cobro a día de cobro.
 // -----------------------------------------------------------------------------
 
-/**
- * A partir de este día de cobro el periodo se nombra por el mes siguiente: quien cobra
- * el 28 de noviembre vive con ese dinero casi todo diciembre.
- */
-const PAYDAY_NEXT_MONTH_FROM = 16;
-
 /** Día de cobro en un mes concreto (29-31 se ajusta al último día del mes). */
 export function paydayIn(payday: number, year: number, month: number): IsoDate {
   return makeIsoDate(year, month, Math.min(payday, daysInMonth(year, month)));
 }
 
 /**
- * Fechas del periodo que se nombra con `key` según el día de cobro: del día de cobro
- * al día anterior al siguiente cobro. Con día 1 (o sin día) coincide con el mes natural.
+ * Fechas del periodo `key` según el día de cobro: del día de cobro de ese mes al día
+ * anterior al cobro del mes siguiente (cobro el 20 de diciembre → «diciembre» va del
+ * 20 dic al 19 ene). Con día 1 (o sin día) coincide con el mes natural.
  */
 export function periodRange(key: MonthKey, payday: number): { first: IsoDate; last: IsoDate } {
   const { year, month } = parseMonthKey(key);
-  const start = payday >= PAYDAY_NEXT_MONTH_FROM ? addMonths(year, month, -1) : { year, month };
-  const next = addMonths(start.year, start.month, 1);
+  const next = addMonths(year, month, 1);
   return {
-    first: paydayIn(payday, start.year, start.month),
+    first: paydayIn(payday, year, month),
     last: addDays(paydayIn(payday, next.year, next.month), -1),
   };
 }
 
-/** Periodo (mes de Steady) al que pertenece una fecha según el día de cobro. */
+/** Periodo (mes de Steady) al que pertenece una fecha: el del último cobro. */
 export function periodOf(date: IsoDate, payday: number): MonthKey {
   const { year, month } = parseIsoDate(date);
   const start =
     date >= paydayIn(payday, year, month) ? { year, month } : addMonths(year, month, -1);
-  const label =
-    payday >= PAYDAY_NEXT_MONTH_FROM ? addMonths(start.year, start.month, 1) : start;
-  return monthKey(label.year, label.month);
+  return monthKey(start.year, start.month);
 }
 
 /** Periodo siguiente a `key`. */
