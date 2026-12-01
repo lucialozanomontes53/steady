@@ -41,6 +41,7 @@ con cuenta atrás y recordatorios.
 | #20 | 2026-12-01 | El calendario muestra también los **gastos puntuales** de cada día (color de su categoría; los meses cerrados, desde el historial). |
 | #22 | 2026-12-01 | **Día de cobro** (el mes va de cobro a cobro), tarjeta **Ingresos del mes** (sueldo cobrado con fecha + ingresos extra con origen, suman al ocio), ingresos en calendario e historial. |
 | #24 | 2026-12-01 | Sin check de «Sueldo cobrado»; el número grande del Resumen es el **total del mes** (sueldo + extras) con desglose debajo; sin «de X» bajo Ocio restante; campos de fecha en **día/mes/año**. |
+| #26 | 2026-12-01 | Arreglo: en una cuenta sin meses cerrados, elegir el día de cobro abre el mes en curso en vez de pedir cerrar el anterior. |
 
 ## Comandos
 
@@ -125,7 +126,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Migración**: en el primer acceso sin fila en la nube se suben los datos del navegador y luego se borran de él.
 - **Perfil**: el nombre se guarda en `user_metadata.display_name` (solo para mostrar, nunca para permisos); foto y nombre de Google se leen también de las identidades vinculadas.
 - **Nuevo mes**: guarda una foto en `history`, reinicia gastos, ingresos extra y pagos, y mantiene plantilla, sueldo y ahorro. El Resumen lo sugiere con un banner al llegar el día de cobro y desde 3 días antes («¿Ya has cobrado?»). Cerrar antes de tiempo pasa al mes siguiente y marca el sueldo como cobrado ese día.
-- **Mes de cobro a cobro** (pedido por Lu: quien cobra a final de mes no cuadra con el cierre el día 1): `periodRange(period, payday)` va del día de cobro de ese mes al día anterior al cobro siguiente, y el periodo se llama como el mes en que se cobra (cobro el 20 dic → «diciembre» = 20 dic–19 ene). Días 29-31 se ajustan a meses cortos. Sin día de cobro = mes natural. Si el sueldo llegó hasta 10 días antes, el periodo empieza ese día. Los cargos del mes son los que caen en el rango (`chargesInRange`).
+- **Mes de cobro a cobro** (pedido por Lu: quien cobra a final de mes no cuadra con el cierre el día 1): `periodRange(period, payday)` va del día de cobro de ese mes al día anterior al cobro siguiente, y el periodo se llama como el mes en que se cobra (cobro el 20 dic → «diciembre» = 20 dic–19 ene). Días 29-31 se ajustan a meses cortos. Sin día de cobro = mes natural. Si el sueldo llegó hasta 10 días antes, el periodo empieza ese día. Al elegir el día de cobro (`setSalaryDay`), si no hay meses cerrados o el mes abierto quedó en el futuro, el mes abierto pasa a ser el que está en curso (nunca uno ya cerrado): una cuenta nueva no debe cerrar un mes que no apuntó. Los cargos del mes son los que caen en el rango (`chargesInRange`).
 - **Ingresos extra**: tarjeta justo debajo del sueldo (Lu la quiere la primera), con origen (sugiere los ya usados), importe y fecha. Sin check de «sueldo cobrado» (Lu: trabajo doble, el sueldo ya se escribe arriba); el sueldo cuenta desde el día de cobro. Los extra suman a lo que queda para el ocio; el % de ahorro se calcula solo sobre el sueldo.
 - **Total del mes**: con ingresos extra, el número grande del Resumen es el total (título «Total · mes») y debajo «X de sueldo · +Y extra»; al tocarlo se edita el sueldo como siempre. Bajo «Ocio restante» solo el importe (Lu quitó el «de X»).
 - **Fechas**: los campos de fecha usan `.date-field` (styles.css): texto `dd/mm/aaaa` (pipe `dmy`) con el input nativo invisible encima, que abre el calendario del sistema tocando en cualquier parte. Las fechas de las listas siguen como «mar, 1 dic» (`shortDate`), decidido con Lu.
@@ -161,6 +162,7 @@ Hecho:
 - [x] Gastos puntuales en el calendario (PR #20, mergeado el 2026-12-01).
 - [x] Día de cobro e ingresos extra (PR #22, mergeado el 2026-12-01).
 - [x] Total del mes, sin check de sueldo y fechas día/mes/año (PR #24, mergeado el 2026-12-01).
+- [x] Día de cobro en cuentas nuevas sin pedir cierre (PR #26, mergeado el 2026-12-01).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
