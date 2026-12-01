@@ -89,7 +89,8 @@
   line-height: 1.35;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  text-overflow: ellipsis;
+  /* Si no cabe, se corta sin puntos suspensivos. */
+  text-overflow: clip;
   white-space: nowrap;
   background: color-mix(in srgb, var(--c, var(--leisure)) 22%, transparent);
   box-shadow: inset 2px 0 0 var(--c, var(--leisure));
@@ -137,7 +138,7 @@
   /* En el móvil la celda mide ~45px: sin mayúsculas cabe el nombre casi entero. */
   .tag {
     padding: 1px 2px;
-    /* Mismo tamaño para todas; si el nombre no cabe, puntos suspensivos. */
+    /* Mismo tamaño para todas; si el nombre no cabe, se corta. */
     font-size: 0.5625rem;
     letter-spacing: -0.01em;
     text-transform: none;
