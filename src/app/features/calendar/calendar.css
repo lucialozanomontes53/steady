@@ -112,11 +112,6 @@
   text-align: left;
 }
 
-/* Pagado: conserva su color (lo pidió Lu) y lleva una marca delante. */
-.tag.paid .tag-text::before {
-  content: '✓ ';
-}
-
 /* Ingresos: color de acento y "+" delante; el sueldo previsto, solo con borde. */
 .tag.income,
 .color-dot.income {
