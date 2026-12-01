@@ -5,12 +5,13 @@ import { centsToInput, parseEuroInput } from '../../core/utils/money';
 import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { dueLabel, peopleLabel } from '../../shared/ui/labels';
+import { SwipeRow } from '../../shared/ui/swipe-row';
 import { ReceivableForm } from './receivable-form';
 
 /** "Me deben": dinero prestado o adelantado a otras personas y lo que ya han devuelto. */
 @Component({
   selector: 'app-debts',
-  imports: [MoneyPipe, ShortDatePipe, ReceivableForm],
+  imports: [MoneyPipe, ShortDatePipe, ReceivableForm, SwipeRow],
   templateUrl: './debts.html',
   styleUrl: './debts.css',
 })
@@ -19,7 +20,6 @@ export class Debts {
 
   /** `'new'` = apuntando, id = editando esa deuda, `null` = formulario cerrado. */
   protected readonly editing = signal<string | null>(null);
-  protected readonly confirmDelete = signal<string | null>(null);
   /** Deuda en la que se está apuntando un cobro. */
   protected readonly collecting = signal<string | null>(null);
   protected readonly collectDraft = signal('');
@@ -39,7 +39,6 @@ export class Debts {
   });
 
   protected startCollect(r: ReceivableView): void {
-    this.confirmDelete.set(null);
     this.collecting.set(r.id);
     this.collectDraft.set(centsToInput(r.pendingCents));
   }
@@ -58,12 +57,10 @@ export class Debts {
 
   protected edit(id: string): void {
     this.collecting.set(null);
-    this.confirmDelete.set(null);
     this.editing.set(id);
   }
 
   protected remove(id: string): void {
     this.store.removeReceivable(id);
-    this.confirmDelete.set(null);
   }
 }

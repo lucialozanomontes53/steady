@@ -4,6 +4,7 @@ import { FinanceStore } from '../../core/state/finance.store';
 import { parseEuroInput } from '../../core/utils/money';
 import { ShortDatePipe, DmyPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { SwipeRow } from '../../shared/ui/swipe-row';
 
 interface IncomeDraft {
   source: string;
@@ -17,7 +18,7 @@ interface IncomeDraft {
  */
 @Component({
   selector: 'app-month-incomes',
-  imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe],
+  imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe, SwipeRow],
   template: `
     <section class="card" aria-labelledby="incomes-title">
       <div class="section-head">
@@ -81,30 +82,16 @@ interface IncomeDraft {
       @if (store.incomes().length) {
         <ul class="list">
           @for (item of store.incomes(); track item.id) {
-            <li>
+            <li
+              appSwipeRow
+              [deleteLabel]="'Eliminar ' + item.source"
+              (swipeDelete)="store.removeIncome(item.id)"
+            >
               <div class="grow">
                 <div class="ellipsis">{{ item.source }}</div>
                 <div class="muted small">{{ item.date | shortDate }}</div>
               </div>
               <span class="amount income">+{{ item.amountCents | money }}</span>
-              <button
-                type="button"
-                class="icon-btn"
-                (click)="store.removeIncome(item.id)"
-                [attr.aria-label]="'Eliminar ' + item.source"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
             </li>
           }
         </ul>
