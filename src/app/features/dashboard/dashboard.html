@@ -21,6 +21,8 @@
 
   <app-salary-summary />
 
+  <app-month-incomes />
+
   @if (store.receivablePendingCents() > 0) {
     <a routerLink="/me-deben" class="card owed">
       <span class="grow">
@@ -53,8 +55,6 @@
   <app-month-charges />
 
   <app-month-spends />
-
-  <app-month-incomes />
 
   <div class="new-month">
     @if (confirmingNewMonth()) {
