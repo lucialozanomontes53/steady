@@ -59,7 +59,7 @@
               [class]="'c-' + c.expense.color"
               [class.paid]="isPaid(c)"
               aria-hidden="true"
-              >{{ c.expense.name }}</span
+              ><span class="tag-text" appFadeOverflow>{{ c.expense.name }}</span></span
             >
           }
           @if (d.charges.length > 2) {

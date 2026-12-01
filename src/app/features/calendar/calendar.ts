@@ -12,6 +12,7 @@ import {
 } from '../../core/utils/date.utils';
 import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { FadeOverflow } from '../../shared/ui/fade-overflow';
 import { UpcomingList } from '../../shared/ui/upcoming-list';
 
 interface DayCell {
@@ -28,7 +29,7 @@ const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 /** Cuadrícula mensual ligera + lista de próximos cargos. Sin librerías de calendario. */
 @Component({
   selector: 'app-calendar',
-  imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe, UpcomingList],
+  imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe, UpcomingList, FadeOverflow],
   templateUrl: './calendar.html',
   styleUrl: './calendar.css',
 })

@@ -89,12 +89,23 @@
   line-height: 1.35;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  /* Si no cabe, se corta sin puntos suspensivos. */
-  text-overflow: clip;
   white-space: nowrap;
   background: color-mix(in srgb, var(--c, var(--leisure)) 22%, transparent);
   box-shadow: inset 2px 0 0 var(--c, var(--leisure));
   color: var(--text);
+}
+
+/* Si el nombre no cabe, el final se desvanece (sin puntos suspensivos). */
+.tag-text {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.tag-text.overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 65%, transparent);
+  mask-image: linear-gradient(to right, #000 65%, transparent);
+  text-align: left;
 }
 
 /* Pagado: el color se apaga para que destaque lo que falta. */
@@ -138,21 +149,10 @@
   /* En el móvil la celda mide ~45px: sin mayúsculas cabe el nombre casi entero. */
   .tag {
     padding: 1px 2px;
-    /*
-     * Mismo tamaño para todas. Si el nombre no cabe, pasa a una segunda línea
-     * («Seguro / coche»); una palabra muy larga se parte con guion («Supermer-cado»).
-     */
+    /* Mismo tamaño para todas. */
     font-size: 0.5625rem;
     letter-spacing: -0.025em;
     text-transform: none;
-    white-space: normal;
-    hyphens: auto;
-    -webkit-hyphens: auto;
-    overflow-wrap: anywhere;
-    line-height: 1.25;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 }
 
