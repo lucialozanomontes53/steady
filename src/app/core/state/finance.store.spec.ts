@@ -313,6 +313,34 @@ describe('FinanceStore', () => {
       expect(store.periodBounds().first).toBe('2026-12-25');
     });
 
+    it('sin meses cerrados, elegir el día de cobro abre el mes en curso sin pedir cierre', () => {
+      // Cuenta creada el 30 nov (mes natural); el 1 dic elige cobro el día 28.
+      today.set('2026-12-01');
+      expect(store.isPeriodStale()).toBe(true);
+      store.setSalaryDay(28);
+      expect(store.period()).toBe('2026-11');
+      expect(store.periodBounds()).toEqual({ first: '2026-11-28', last: '2026-12-27' });
+      expect(store.isPeriodStale()).toBe(false);
+      expect(store.paydaySoon()).toBe(false);
+    });
+
+    it('si el mes abierto queda en el futuro, vuelve al mes en curso', () => {
+      today.set('2026-12-01');
+      store.startNewMonth(); // cierra noviembre, abre diciembre (mes natural)
+      today.set('2026-12-10');
+      store.setSalaryDay(5); // diciembre = 5 dic - 4 ene: ya en curso, se queda
+      expect(store.period()).toBe('2026-12');
+      store.setSalaryDay(20); // diciembre = 20 dic - 19 ene (futuro); noviembre ya cerrado
+      expect(store.period()).toBe('2026-12');
+    });
+
+    it('con meses cerrados, cambiar el día de cobro no salta el mes abierto', () => {
+      today.set('2026-12-01');
+      store.startNewMonth(); // cierra noviembre, abre diciembre
+      store.setSalaryDay(28);
+      expect(store.period()).toBe('2026-12');
+    });
+
     it('los ingresos extra suman a lo que queda para el ocio y van al historial', () => {
       store.setSalary(200000);
       store.setSavings({ mode: 'percent', percent: 10 });

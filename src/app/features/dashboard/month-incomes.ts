@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { FinanceStore } from '../../core/state/finance.store';
 import { parseEuroInput } from '../../core/utils/money';
@@ -142,6 +142,14 @@ export class MonthIncomes {
   protected readonly store = inject(FinanceStore);
 
   private readonly model = signal<IncomeDraft>(this.emptyDraft());
+
+  /** Si cambia el mes abierto (p. ej. al elegir el día de cobro), la fecha vuelve a hoy. */
+  private readonly keepDateInPeriod = effect(() => {
+    const { first, last } = this.store.periodBounds();
+    const today = this.store.today();
+    const date = today < first ? first : today > last ? last : today;
+    untracked(() => this.model.update((m) => ({ ...m, date })));
+  });
   protected readonly incomeForm = form(this.model, (path) => {
     required(path.source);
     validate(path.amount, ({ value }) => {
