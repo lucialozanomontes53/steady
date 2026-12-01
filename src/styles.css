@@ -567,3 +567,61 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* --------------------------------------------------------------------------
+   Filas deslizables (SwipeRow): deslizar a la izquierda muestra la papelera.
+   El <li> deja de ser la fila flex; lo es .swipe-content, que hereda el wrap
+   que cada sección ponga en su <li>.
+   -------------------------------------------------------------------------- */
+.list > li.swipe-row {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+
+.swipe-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: inherit;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  background: var(--surface);
+  touch-action: pan-y;
+  transition: transform 0.22s ease;
+}
+
+.swipe-row.swiping .swipe-content {
+  transition: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swipe-delete {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  bottom: 1px;
+  width: 76px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--warn);
+  /* Blanco en claro; en oscuro --warn es claro y el icono va oscuro. */
+  color: var(--surface);
+  cursor: pointer;
+}
+
+.swipe-delete:focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-content {
+    transition: none;
+  }
+}

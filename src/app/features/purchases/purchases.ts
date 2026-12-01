@@ -5,12 +5,13 @@ import { urlLabel } from '../../core/utils/url';
 import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { PRIORITY_LABELS, itemsLabel } from '../../shared/ui/labels';
+import { SwipeRow } from '../../shared/ui/swipe-row';
 import { PurchaseForm } from './purchase-form';
 
 /** "Compras": lo que quiero comprar más adelante, con precio y enlace. */
 @Component({
   selector: 'app-purchases',
-  imports: [MoneyPipe, ShortDatePipe, PurchaseForm],
+  imports: [MoneyPipe, ShortDatePipe, PurchaseForm, SwipeRow],
   templateUrl: './purchases.html',
   styleUrl: './purchases.css',
 })
@@ -19,7 +20,6 @@ export class Purchases {
 
   /** `'new'` = añadiendo, id = editando esa compra, `null` = formulario cerrado. */
   protected readonly editing = signal<string | null>(null);
-  protected readonly confirmDelete = signal<string | null>(null);
   /** Compra que se está marcando como comprada (pregunta si restarla del ocio). */
   protected readonly buying = signal<string | null>(null);
   protected readonly showDone = signal(false);
@@ -44,12 +44,10 @@ export class Purchases {
 
   protected edit(id: string): void {
     this.buying.set(null);
-    this.confirmDelete.set(null);
     this.editing.set(id);
   }
 
   protected startBuy(id: string): void {
-    this.confirmDelete.set(null);
     this.buying.set(id);
   }
 
@@ -60,6 +58,5 @@ export class Purchases {
 
   protected remove(id: string): void {
     this.store.removePurchase(id);
-    this.confirmDelete.set(null);
   }
 }

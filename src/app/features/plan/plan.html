@@ -8,7 +8,14 @@
     @if (store.fixedExpenses().length) {
       <ul class="list">
         @for (e of store.fixedExpenses(); track e.id) {
-          <li class="expense" [class.inactive]="!e.active">
+          <li
+            class="expense"
+            [class.inactive]="!e.active"
+            appSwipeRow
+            [swipeDisabled]="editing() === e.id"
+            [deleteLabel]="'Eliminar ' + e.name"
+            (swipeDelete)="store.removeFixedExpense(e.id)"
+          >
             @if (editing() === e.id) {
               <app-fixed-expense-form
                 class="grow"
@@ -32,51 +39,24 @@
                 <div class="muted small">{{ scheduleLabel(e) }}</div>
               </div>
               <span class="amount">{{ e.amountCents | money }}</span>
-              @if (confirmDelete() === e.id) {
-                <button type="button" class="btn btn-danger" (click)="remove(e.id)">
-                  Eliminar
-                </button>
-                <button type="button" class="btn btn-ghost" (click)="confirmDelete.set(null)">
-                  No
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="icon-btn"
-                  (click)="editing.set(e.id)"
-                  [attr.aria-label]="'Editar ' + e.name"
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="editing.set(e.id)"
+                [attr.aria-label]="'Editar ' + e.name"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M4 20h4L19 9l-4-4L4 16z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  (click)="confirmDelete.set(e.id)"
-                  [attr.aria-label]="'Eliminar ' + e.name"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                  </svg>
-                </button>
-              }
+                  <path d="M4 20h4L19 9l-4-4L4 16z" />
+                </svg>
+              </button>
             }
           </li>
         }
