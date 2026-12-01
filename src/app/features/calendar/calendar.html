@@ -1,5 +1,5 @@
 <div class="page">
-  <section class="card" aria-labelledby="cal-title">
+  <section class="card cal-card" aria-labelledby="cal-title">
     <div class="cal-head">
       <button type="button" class="icon-btn" (click)="move(-1)" aria-label="Mes anterior">
         <svg
@@ -49,14 +49,17 @@
           [class.past]="d.isPast"
           [class.has]="d.charges.length"
           [attr.aria-selected]="selected() === d.date"
-          [attr.aria-label]="
-            (d.date | shortDate) + (d.charges.length ? ', ' + d.charges.length + ' cargos' : '')
-          "
+          [attr.aria-label]="(d.date | shortDate) + (d.charges.length ? ': ' + names(d) : '')"
           (click)="selected.set(d.date)"
         >
           <span class="num">{{ d.day }}</span>
-          @if (d.charges.length) {
-            <span class="dot" aria-hidden="true"></span>
+          @for (c of d.charges.slice(0, d.charges.length > 2 ? 1 : 2); track c.expense.id) {
+            <span class="tag" [class.paid]="isPaid(c)" aria-hidden="true">{{
+              c.expense.name
+            }}</span>
+          }
+          @if (d.charges.length > 2) {
+            <span class="tag more" aria-hidden="true">+{{ d.charges.length - 1 }}</span>
           }
         </button>
       }
@@ -70,6 +73,9 @@
             @for (c of cell.charges; track c.expense.id) {
               <li>
                 <span class="grow ellipsis">{{ c.expense.name }}</span>
+                @if (isPaid(c)) {
+                  <span class="badge soon">Pagado</span>
+                }
                 <span class="amount">{{ c.expense.amountCents | money }}</span>
               </li>
             }

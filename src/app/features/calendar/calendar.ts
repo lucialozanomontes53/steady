@@ -3,6 +3,7 @@ import { Charge, IsoDate } from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
 import {
   addMonths,
+  chargeKey,
   chargesInMonth,
   daysInMonth,
   makeIsoDate,
@@ -84,6 +85,26 @@ export class Calendar {
   protected readonly selectedCell = computed(
     () => this.days().find((d) => d.date === this.selected()) ?? null,
   );
+
+  /** Claves de los cargos pagados (solo existen para el mes abierto en el Resumen). */
+  private readonly paidKeys = computed(
+    () =>
+      new Set(
+        this.store
+          .monthCharges()
+          .filter((c) => c.paid)
+          .map((c) => c.key),
+      ),
+  );
+
+  protected isPaid(c: Charge): boolean {
+    return this.paidKeys().has(chargeKey(c.expense.id, c.date));
+  }
+
+  /** "Netflix y Móvil (pagado)" para lectores de pantalla. */
+  protected names(d: DayCell): string {
+    return d.charges.map((c) => c.expense.name + (this.isPaid(c) ? ' (pagado)' : '')).join(', ');
+  }
 
   protected move(delta: number): void {
     const { year, month } = this.view();
