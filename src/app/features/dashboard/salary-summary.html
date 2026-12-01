@@ -22,18 +22,12 @@
         (keydown.escape)="cancel()"
       />
       <div class="payday">
-        <button
-          type="button"
-          class="payday-toggle"
-          [attr.aria-expanded]="pickingDay()"
-          aria-controls="payday-days"
-          (click)="pickingDay.set(!pickingDay())"
-        >
+        <!-- Abre el selector de fecha nativo (en iPhone, el calendario del sistema): se usa su día. -->
+        <label class="payday-toggle">
           <span class="muted small">Día de cobro</span>
           <span class="payday-value">Día {{ dayDraft() }}</span>
           <svg
             class="chevron"
-            [class.open]="pickingDay()"
             width="14"
             height="14"
             viewBox="0 0 24 24"
@@ -45,22 +39,15 @@
           >
             <path d="M6 9l6 6 6-6" />
           </svg>
-        </button>
-        @if (pickingDay()) {
-          <div id="payday-days" class="days" role="radiogroup" aria-label="Día de cobro del sueldo">
-            @for (d of days; track d) {
-              <button
-                type="button"
-                class="day"
-                role="radio"
-                [attr.aria-checked]="dayDraft() === d"
-                (click)="pickDay(d)"
-              >
-                {{ d }}
-              </button>
-            }
-          </div>
-        }
+          <input
+            #dayInput
+            type="date"
+            (click)="openPicker(dayInput)"
+            aria-label="Elige una fecha en la que cobres; se usa su día"
+            [value]="dayAsDate()"
+            (change)="pickDate(dayInput.value)"
+          />
+        </label>
         <p class="muted small hint">{{ paydayHint() }}</p>
       </div>
       <button type="submit" class="btn btn-primary" [disabled]="invalid()">Guardar</button>

@@ -58,6 +58,7 @@ interface IncomeDraft {
                   <input
                     #receivedInput
                     type="date"
+                    (click)="openPicker(receivedInput)"
                     aria-label="Cambiar el día en que llegó el sueldo"
                     [value]="received"
                     (change)="receivedInput.value && store.setSalaryReceived(receivedInput.value)"
@@ -294,5 +295,14 @@ export class MonthIncomes {
       this.incomeForm().reset();
       return undefined;
     });
+  }
+
+  /** En escritorio el selector solo se abre desde el icono: lo abrimos al tocar toda la fila. */
+  protected openPicker(input: HTMLInputElement): void {
+    try {
+      input.showPicker();
+    } catch {
+      // Navegadores sin showPicker: ya lo abre el propio toque.
+    }
   }
 }
