@@ -46,4 +46,26 @@ describe('normalizeData', () => {
     );
     expect(data?.history[0].charges).toEqual([]);
   });
+
+  it('da el color por defecto a los gastos fijos guardados sin color', () => {
+    const data = normalizeData(
+      {
+        ...createDefaultData('2026-11-30'),
+        fixedExpenses: [
+          {
+            id: 'a',
+            name: 'Alquiler',
+            amountCents: 100,
+            chargeDay: 1,
+            periodicity: 'monthly',
+            anchorMonth: 1,
+            active: true,
+            reminderDays: null,
+          },
+        ],
+      },
+      '2026-11-30',
+    );
+    expect(data?.fixedExpenses[0].color).toBe('sand');
+  });
 });

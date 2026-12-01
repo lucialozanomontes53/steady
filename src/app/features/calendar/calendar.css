@@ -91,13 +91,16 @@
   text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--leisure) 18%, transparent);
+  background: color-mix(in srgb, var(--c, var(--leisure)) 22%, transparent);
+  box-shadow: inset 2px 0 0 var(--c, var(--leisure));
   color: var(--text);
 }
 
+/* Pagado: el color se apaga para que destaque lo que falta. */
 .tag.paid {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--border);
+  color: var(--muted);
 }
 
 .tag.more {

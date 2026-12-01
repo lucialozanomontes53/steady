@@ -1,4 +1,9 @@
-import { SCHEMA_VERSION, SteadyData } from '../models/finance.models';
+import {
+  DEFAULT_EXPENSE_COLOR,
+  EXPENSE_COLORS,
+  SCHEMA_VERSION,
+  SteadyData,
+} from '../models/finance.models';
 import { monthKeyOf } from '../utils/date.utils';
 
 /** Estado inicial de una instalación nueva. */
@@ -38,7 +43,12 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
         ? data.currentMonth.paidCharges
         : [],
     },
-    fixedExpenses: Array.isArray(data.fixedExpenses) ? data.fixedExpenses : [],
+    fixedExpenses: Array.isArray(data.fixedExpenses)
+      ? data.fixedExpenses.map((e) => ({
+          ...e,
+          color: EXPENSE_COLORS.includes(e.color) ? e.color : DEFAULT_EXPENSE_COLOR,
+        }))
+      : [],
     history: Array.isArray(data.history)
       ? data.history.map((h) => ({ ...h, charges: Array.isArray(h.charges) ? h.charges : [] }))
       : [],

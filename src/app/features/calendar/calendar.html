@@ -54,9 +54,13 @@
         >
           <span class="num">{{ d.day }}</span>
           @for (c of d.charges.slice(0, d.charges.length > 2 ? 1 : 2); track c.expense.id) {
-            <span class="tag" [class.paid]="isPaid(c)" aria-hidden="true">{{
-              c.expense.name
-            }}</span>
+            <span
+              class="tag"
+              [class]="'c-' + c.expense.color"
+              [class.paid]="isPaid(c)"
+              aria-hidden="true"
+              >{{ c.expense.name }}</span
+            >
           }
           @if (d.charges.length > 2) {
             <span class="tag more" aria-hidden="true">+{{ d.charges.length - 1 }}</span>
@@ -72,7 +76,14 @@
           <ul class="list">
             @for (c of cell.charges; track c.expense.id) {
               <li>
-                <span class="grow ellipsis">{{ c.expense.name }}</span>
+                <span class="grow ellipsis">
+                  <span
+                    class="color-dot"
+                    [class]="'c-' + c.expense.color"
+                    aria-hidden="true"
+                  ></span>
+                  {{ c.expense.name }}
+                </span>
                 @if (isPaid(c)) {
                   <span class="badge soon">Pagado</span>
                 }

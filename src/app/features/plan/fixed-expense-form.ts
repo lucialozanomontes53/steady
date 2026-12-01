@@ -1,6 +1,9 @@
 import { Component, effect, input, output, signal } from '@angular/core';
 import { FormField, form, max, min, required, submit, validate } from '@angular/forms/signals';
 import {
+  DEFAULT_EXPENSE_COLOR,
+  EXPENSE_COLORS,
+  ExpenseColor,
   FixedExpense,
   Periodicity,
   REMINDER_OFFSETS,
@@ -9,7 +12,7 @@ import {
 import { NewFixedExpense } from '../../core/state/finance.store';
 import { monthName } from '../../core/utils/date.utils';
 import { centsToInput, parseEuroInput } from '../../core/utils/money';
-import { PERIODICITY_LABEL, reminderLabel } from '../../shared/ui/labels';
+import { COLOR_LABELS, PERIODICITY_LABEL, reminderLabel } from '../../shared/ui/labels';
 
 interface ExpenseDraft {
   name: string;
@@ -18,6 +21,7 @@ interface ExpenseDraft {
   periodicity: Periodicity;
   anchorMonth: string;
   reminder: string;
+  color: ExpenseColor;
 }
 
 /** Formulario de alta/edición de un gasto fijo (Signal Forms). */
@@ -25,6 +29,49 @@ interface ExpenseDraft {
   selector: 'app-fixed-expense-form',
   imports: [FormField],
   templateUrl: './fixed-expense-form.html',
+  styles: `
+    .colors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .colors legend {
+      padding: 0;
+      margin-bottom: 6px;
+    }
+
+    .swatch {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .swatch span {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--c);
+    }
+
+    .swatch[aria-checked='true'] {
+      border-color: var(--c);
+    }
+
+    .swatch:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  `,
 })
 export class FixedExpenseForm {
   /** Gasto a editar; `null` para crear uno nuevo. */
@@ -34,6 +81,8 @@ export class FixedExpenseForm {
   readonly saved = output<NewFixedExpense>();
   readonly cancelled = output<void>();
 
+  protected readonly colors = EXPENSE_COLORS;
+  protected readonly colorLabels = COLOR_LABELS;
   protected readonly periodicities = Object.entries(PERIODICITY_LABEL) as [Periodicity, string][];
   protected readonly months = Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1),
@@ -74,6 +123,7 @@ export class FixedExpenseForm {
         anchorMonth: Number(d.anchorMonth),
         active: this.expense()?.active ?? true,
         reminderDays: d.reminder === 'default' ? null : (Number(d.reminder) as ReminderOffset),
+        color: d.color,
       });
       return undefined;
     });
@@ -87,6 +137,7 @@ export class FixedExpenseForm {
       periodicity: e?.periodicity ?? 'monthly',
       anchorMonth: String(e?.anchorMonth ?? this.defaultMonth()),
       reminder: e?.reminderDays == null ? 'default' : String(e.reminderDays),
+      color: e?.color ?? DEFAULT_EXPENSE_COLOR,
     };
   }
 }
