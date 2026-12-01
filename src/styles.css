@@ -5,20 +5,20 @@
 
 :root {
   color-scheme: light;
-  --bg: #fafaf8;
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --surface-2: #f3f3f0;
-  --text: #1c1c1a;
-  --muted: #6b6b66;
-  --border: #e6e6e1;
-  --accent: #2f6f5e;
-  --accent-soft: #e3efe9;
-  --fixed: #5b6b7a;
-  --savings: #2f6f5e;
-  --leisure: #c08a2e;
+  --surface-2: #f0f2f5;
+  --text: #15181d;
+  --muted: #646a73;
+  --border: #e3e6eb;
+  --accent: #2d5f93;
+  --accent-soft: #e4ecf5;
+  --fixed: #3a4350;
+  --savings: #2d5f93;
+  --leisure: #8bb0d9;
   --warn: #b4472f;
   --warn-soft: #f8e9e4;
-  --info-soft: #eef1f4;
+  --info-soft: #eef1f5;
   --radius: 14px;
   --radius-sm: 10px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04);
@@ -29,40 +29,40 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #121312;
-    --surface: #1a1b1a;
-    --surface-2: #232523;
-    --text: #ececea;
-    --muted: #9a9a95;
-    --border: #2c2e2c;
-    --accent: #6fbfa5;
-    --accent-soft: #1f3530;
-    --fixed: #94a3b3;
-    --savings: #6fbfa5;
-    --leisure: #e0b25e;
+    --bg: #0f1114;
+    --surface: #171a1e;
+    --surface-2: #20242a;
+    --text: #eceef2;
+    --muted: #9aa1ab;
+    --border: #2a2f36;
+    --accent: #8fb8e6;
+    --accent-soft: #1c2a3a;
+    --fixed: #a7b0bc;
+    --savings: #8fb8e6;
+    --leisure: #4e79a8;
     --warn: #ee8a73;
     --warn-soft: #3a231e;
-    --info-soft: #222629;
+    --info-soft: #1e2329;
     --shadow: none;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #121312;
-  --surface: #1a1b1a;
-  --surface-2: #232523;
-  --text: #ececea;
-  --muted: #9a9a95;
-  --border: #2c2e2c;
-  --accent: #6fbfa5;
-  --accent-soft: #1f3530;
-  --fixed: #94a3b3;
-  --savings: #6fbfa5;
-  --leisure: #e0b25e;
+  --bg: #0f1114;
+  --surface: #171a1e;
+  --surface-2: #20242a;
+  --text: #eceef2;
+  --muted: #9aa1ab;
+  --border: #2a2f36;
+  --accent: #8fb8e6;
+  --accent-soft: #1c2a3a;
+  --fixed: #a7b0bc;
+  --savings: #8fb8e6;
+  --leisure: #4e79a8;
   --warn: #ee8a73;
   --warn-soft: #3a231e;
-  --info-soft: #222629;
+  --info-soft: #1e2329;
   --shadow: none;
 }
 
