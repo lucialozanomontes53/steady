@@ -23,12 +23,14 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
         <div
           class="progress"
           role="progressbar"
-          aria-label="Gastos fijos pagados"
-          [attr.aria-valuenow]="store.paidFixedCents()"
+          aria-label="Cargos pagados"
+          [attr.aria-valuenow]="store.paidChargesCount()"
           aria-valuemin="0"
-          [attr.aria-valuemax]="store.fixedCents()"
+          [attr.aria-valuemax]="store.monthCharges().length"
         >
-          <span [style.width.%]="progress()"></span>
+          @for (c of store.monthCharges(); track c.key) {
+            <span [class.done]="c.paid"></span>
+          }
         </div>
 
         <ul class="list">
@@ -77,20 +79,23 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     }
   `,
   styles: `
+    /* Un tramo por cargo: se rellena al marcarlo, igual que el "X de Y pagados". */
     .progress {
-      height: 4px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      overflow: hidden;
+      display: flex;
+      gap: 4px;
       margin-bottom: 4px;
     }
 
     .progress span {
-      display: block;
-      height: 100%;
-      background: var(--fixed);
-      border-radius: inherit;
-      transition: width 0.25s ease;
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      transition: background 0.2s ease;
+    }
+
+    .progress span.done {
+      background: var(--accent);
     }
 
     .check {
@@ -144,9 +149,4 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 })
 export class MonthCharges {
   protected readonly store = inject(FinanceStore);
-
-  protected progress(): number {
-    const total = this.store.fixedCents();
-    return total > 0 ? (this.store.paidFixedCents() / total) * 100 : 0;
-  }
 }
