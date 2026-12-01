@@ -27,10 +27,9 @@
 }
 
 .brand-mark {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: var(--accent);
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .nav {
