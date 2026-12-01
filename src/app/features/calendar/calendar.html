@@ -16,13 +16,13 @@
       </button>
       <button type="button" class="month" (click)="goToday()" title="Ir a hoy">
         <h2 id="cal-title">{{ viewKey() | monthLabel }}</h2>
-        <span class="muted small amount">
-          {{ monthTotal() | money }} en cargos
+        <span class="muted small month-sum">
+          <span class="amount">{{ monthTotal() | money }} en cargos</span>
           @if (spendsTotal() > 0) {
-            · {{ spendsTotal() | money }} en gastos
+            · <span class="amount">{{ spendsTotal() | money }} en gastos</span>
           }
           @if (incomesTotal() > 0) {
-            · <span class="income">+{{ incomesTotal() | money }}</span>
+            · <span class="amount income">+{{ incomesTotal() | money }} entrados</span>
           }
         </span>
       </button>
