@@ -1,0 +1,149 @@
+<div class="page">
+  <div class="head">
+    <a routerLink="/" class="back muted small">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+      Resumen
+    </a>
+    <h1>Meses anteriores</h1>
+  </div>
+
+  @if (months().length) {
+    <section class="card totals" aria-label="Total ahorrado">
+      <p class="section-title">Ahorro apartado</p>
+      <p class="amount total">{{ totalSavedCents() | money }}</p>
+      <p class="muted small">
+        en {{ months().length === 1 ? '1 mes' : months().length + ' meses' }}
+      </p>
+    </section>
+
+    <ul class="months">
+      @for (m of months(); track m.period) {
+        <li class="card month" [class.open]="open() === m.period">
+          <button
+            type="button"
+            class="month-head"
+            [attr.aria-expanded]="open() === m.period"
+            [attr.aria-controls]="'month-' + m.period"
+            (click)="toggle(m.period)"
+          >
+            <span class="grow">
+              <span class="month-name">{{ m.period | monthLabel }}</span>
+              <span class="muted small meta">
+                Ocio {{ m.leisureSpentCents | money }} de {{ m.leisureBudgetCents | money }}
+                @if (m.charges.length) {
+                  · {{ m.paidCount }}/{{ m.charges.length }} pagados
+                }
+              </span>
+            </span>
+            <span class="side">
+              <span class="amount saved">{{ m.savingsCents | money }}</span>
+              <span class="muted small">ahorro</span>
+            </span>
+            <svg
+              class="chevron muted"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          @if (open() === m.period) {
+            <div class="detail" [id]="'month-' + m.period">
+              <dl class="split">
+                <div>
+                  <dt>Sueldo</dt>
+                  <dd class="amount">{{ m.salaryCents | money }}</dd>
+                </div>
+                <div>
+                  <dt><span class="key fixed"></span>Gastos fijos</dt>
+                  <dd class="amount">{{ m.fixedCents | money }}</dd>
+                </div>
+                <div>
+                  <dt><span class="key savings"></span>Ahorro</dt>
+                  <dd class="amount">{{ m.savingsCents | money }}</dd>
+                </div>
+                <div>
+                  <dt><span class="key leisure"></span>Ocio</dt>
+                  <dd class="amount" [class.negative]="m.overLeisure">
+                    {{ m.leisureSpentCents | money }}
+                    <span class="muted small">de {{ m.leisureBudgetCents | money }}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ m.overLeisure ? 'Te pasaste' : 'Sobró de ocio' }}</dt>
+                  <dd class="amount" [class.negative]="m.overLeisure">
+                    {{ (m.overLeisure ? -m.leisureLeftCents : m.leisureLeftCents) | money }}
+                  </dd>
+                </div>
+              </dl>
+
+              <h2 class="section-title sub">Gastos fijos</h2>
+              @if (m.charges.length) {
+                <ul class="list">
+                  @for (c of m.charges; track c.expenseId + c.date) {
+                    <li>
+                      <span class="state" [class.paid]="c.paid">
+                        {{ c.paid ? 'Pagado' : 'Sin marcar' }}
+                      </span>
+                      <div class="grow">
+                        <div class="ellipsis">{{ c.name }}</div>
+                        <div class="muted small">{{ c.date | shortDate }}</div>
+                      </div>
+                      <span class="amount">{{ c.amountCents | money }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else if (m.fixedCents > 0) {
+                <p class="empty">Este mes se cerró antes de poder marcar pagos.</p>
+              } @else {
+                <p class="empty">Sin gastos fijos este mes.</p>
+              }
+
+              <h2 class="section-title sub">Ocio</h2>
+              @if (m.leisure.length) {
+                <ul class="list">
+                  @for (l of m.leisure; track l.id) {
+                    <li>
+                      <div class="grow">
+                        <div class="ellipsis">{{ l.concept }}</div>
+                        <div class="muted small">{{ l.date | shortDate }}</div>
+                      </div>
+                      <span class="amount">{{ l.amountCents | money }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="empty">Sin gastos de ocio.</p>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <section class="card">
+      <p class="empty">
+        Aún no hay meses cerrados. Cuando pulses <strong>Nuevo mes</strong> en el Resumen, el mes se
+        guarda aquí con lo que pagaste, lo que ahorraste y tu ocio.
+      </p>
+    </section>
+  }
+</div>

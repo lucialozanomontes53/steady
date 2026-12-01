@@ -64,16 +64,23 @@
     }
   </section>
 
+  <app-month-charges />
+
   <app-leisure-section />
 
   <div class="new-month">
     @if (confirmingNewMonth()) {
-      <span class="muted small"
-        >Se guarda {{ store.period() | monthLabel }} y el ocio vuelve a cero.</span
-      >
+      <span class="muted small">
+        Se guarda {{ store.period() | monthLabel }} en el historial
+        @if (unpaidCount(); as unpaid) {
+          ({{ unpaid === 1 ? '1 cargo sin marcar' : unpaid + ' cargos sin marcar' }})
+        }
+        y el ocio vuelve a cero.
+      </span>
       <button type="button" class="btn" (click)="confirmingNewMonth.set(false)">Cancelar</button>
       <button type="button" class="btn btn-primary" (click)="newMonth()">Confirmar</button>
     } @else {
+      <a routerLink="/historial" class="btn btn-ghost muted">Meses anteriores</a>
       <button type="button" class="btn btn-ghost muted" (click)="confirmingNewMonth.set(true)">
         Nuevo mes
       </button>

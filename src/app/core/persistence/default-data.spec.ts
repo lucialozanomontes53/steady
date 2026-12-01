@@ -24,4 +24,26 @@ describe('normalizeData', () => {
     const { purchases: _omitida, ...antiguos } = createDefaultData('2026-11-30');
     expect(normalizeData(antiguos, '2026-11-30')?.purchases).toEqual([]);
   });
+
+  it('completa los cargos de meses cerrados antes de guardarlos', () => {
+    const data = normalizeData(
+      {
+        ...createDefaultData('2026-11-30'),
+        history: [
+          {
+            period: '2026-10',
+            closedAt: '2026-11-01T00:00:00.000Z',
+            salaryCents: 100,
+            fixedCents: 0,
+            savingsCents: 0,
+            leisureBudgetCents: 100,
+            leisureSpentCents: 0,
+            leisure: [],
+          },
+        ],
+      },
+      '2026-11-30',
+    );
+    expect(data?.history[0].charges).toEqual([]);
+  });
 });

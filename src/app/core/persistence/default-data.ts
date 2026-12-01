@@ -31,9 +31,17 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
     ...data,
     savings: { ...defaults.savings, ...data.savings },
     settings: { ...defaults.settings, ...data.settings },
-    currentMonth: { ...defaults.currentMonth, ...data.currentMonth },
+    currentMonth: {
+      ...defaults.currentMonth,
+      ...data.currentMonth,
+      paidCharges: Array.isArray(data.currentMonth?.paidCharges)
+        ? data.currentMonth.paidCharges
+        : [],
+    },
     fixedExpenses: Array.isArray(data.fixedExpenses) ? data.fixedExpenses : [],
-    history: Array.isArray(data.history) ? data.history : [],
+    history: Array.isArray(data.history)
+      ? data.history.map((h) => ({ ...h, charges: Array.isArray(h.charges) ? h.charges : [] }))
+      : [],
     // Añadido después de la v1 del esquema: los datos antiguos no lo traen.
     receivables: Array.isArray(data.receivables)
       ? data.receivables.map((r) => ({

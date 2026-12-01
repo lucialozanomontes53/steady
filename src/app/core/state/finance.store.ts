@@ -3,6 +3,7 @@ import {
   AppAlert,
   FixedExpense,
   LeisureExpense,
+  MonthCharge,
   MonthSnapshot,
   PlannedPurchase,
   PurchasePriority,
@@ -17,6 +18,8 @@ import { createDefaultData, normalizeData } from '../persistence/default-data';
 import { FinanceRepository } from '../persistence/finance-repository';
 import { ClockService } from '../services/clock.service';
 import {
+  addDays,
+  chargeKey,
   chargesInMonth,
   countdownLabel,
   diffDays,
@@ -117,6 +120,11 @@ export class FinanceStore {
   );
   readonly history = computed(() => this.state().history);
 
+  /** Meses cerrados, el más reciente primero. */
+  readonly historyDesc = computed(() =>
+    [...this.history()].sort((a, b) => b.period.localeCompare(a.period)),
+  );
+
   // ---------------------------------------------------------------------------
   // Balances del mes en curso
   // ---------------------------------------------------------------------------
@@ -130,6 +138,30 @@ export class FinanceStore {
   readonly fixedCents = computed(() =>
     this.chargesThisPeriod().reduce((sum, c) => sum + c.expense.amountCents, 0),
   );
+
+  // ---------------------------------------------------------------------------
+  // Cargos pagados del mes abierto
+  // ---------------------------------------------------------------------------
+
+  private readonly paidKeys = computed(() => new Set(this.state().currentMonth.paidCharges));
+
+  /** Cargos del mes abierto con su estado de pago, por fecha. */
+  readonly monthCharges = computed<MonthCharge[]>(() => {
+    const paid = this.paidKeys();
+    return this.chargesThisPeriod().map((c) => {
+      const key = chargeKey(c.expense.id, c.date);
+      return { ...c, key, paid: paid.has(key) };
+    });
+  });
+
+  readonly paidChargesCount = computed(() => this.monthCharges().filter((c) => c.paid).length);
+
+  readonly paidFixedCents = computed(() =>
+    this.monthCharges().reduce((sum, c) => sum + (c.paid ? c.expense.amountCents : 0), 0),
+  );
+
+  /** Lo que queda por pagar de los gastos fijos del mes. */
+  readonly unpaidFixedCents = computed(() => this.fixedCents() - this.paidFixedCents());
 
   readonly savingsCents = computed(() => {
     const rule = this.savings();
@@ -168,10 +200,15 @@ export class FinanceStore {
   readonly upcomingCharges = computed<UpcomingCharge[]>(() => {
     const today = this.today();
     const defaultReminder = this.settings().defaultReminderDays;
+    const paid = this.paidKeys();
     return this.fixedExpenses()
       .filter((e) => e.active)
       .flatMap((expense) => {
-        const date = nextChargeDate(expense, today);
+        let date = nextChargeDate(expense, today);
+        // Si ya está marcado como pagado, el próximo es el siguiente cargo.
+        if (date && paid.has(chargeKey(expense.id, date))) {
+          date = nextChargeDate(expense, addDays(date, 1));
+        }
         if (!date) return [];
         const daysLeft = diffDays(today, date);
         const reminderDays = expense.reminderDays ?? defaultReminder;
@@ -454,6 +491,20 @@ export class FinanceStore {
   }
 
   /**
+   * Marca (o desmarca) como pagado un cargo del mes abierto. Solo vale para cargos que
+   * caen en ese mes: los de otros meses se marcan cuando toque.
+   */
+  toggleChargePaid(expenseId: string, date: string): void {
+    if (monthKeyOf(date) !== this.period()) return;
+    const key = chargeKey(expenseId, date);
+    this.state.update((s) => {
+      const list = s.currentMonth.paidCharges;
+      const paidCharges = list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
+      return { ...s, currentMonth: { ...s.currentMonth, paidCharges } };
+    });
+  }
+
+  /**
    * Cierra el mes abierto: guarda una foto en el historial y empieza el mes actual
    * con el ocio a cero. Plantilla de gastos fijos, sueldo y ahorro se mantienen.
    */
@@ -467,6 +518,13 @@ export class FinanceStore {
       leisureBudgetCents: this.leisureBudgetCents(),
       leisureSpentCents: this.leisureSpentCents(),
       leisure: this.state().currentMonth.leisure,
+      charges: this.monthCharges().map((c) => ({
+        expenseId: c.expense.id,
+        name: c.expense.name,
+        amountCents: c.expense.amountCents,
+        date: c.date,
+        paid: c.paid,
+      })),
     };
     const today = this.today();
     // Si se pulsa dentro del mismo mes natural, el nuevo periodo sigue siendo este mes.
