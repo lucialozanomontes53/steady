@@ -73,7 +73,7 @@ h1 {
   text-transform: uppercase;
 }
 
-.meta {
+.month-head .meta {
   display: block;
 }
 
@@ -164,7 +164,7 @@ h1 {
   color: var(--accent);
 }
 
-.meta {
+.detail .meta {
   display: flex;
   align-items: center;
   gap: 6px;

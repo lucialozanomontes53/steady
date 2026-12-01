@@ -53,15 +53,16 @@ interface IncomeDraft {
             <div class="ellipsis">Sueldo</div>
             <div class="muted small meta">
               @if (store.salaryReceivedOn(); as received) {
-                Cobrado el
-                <input
-                  #receivedInput
-                  class="date-inline"
-                  type="date"
-                  aria-label="Día en que llegó el sueldo"
-                  [value]="received"
-                  (change)="receivedInput.value && store.setSalaryReceived(receivedInput.value)"
-                />
+                <label class="date-pick">
+                  Cobrado el <span class="date-text">{{ received | shortDate }}</span>
+                  <input
+                    #receivedInput
+                    type="date"
+                    aria-label="Cambiar el día en que llegó el sueldo"
+                    [value]="received"
+                    (change)="receivedInput.value && store.setSalaryReceived(receivedInput.value)"
+                  />
+                </label>
               } @else if (store.expectedSalaryDate(); as expected) {
                 <span class="badge" [class.today]="daysToSalary()! <= 0">{{ salaryWhen() }}</span>
                 {{ expected | shortDate }}
@@ -183,13 +184,22 @@ interface IncomeDraft {
       padding: 0 8px;
       font-size: 0.72rem;
     }
-    .date-inline {
-      padding: 0;
-      border: 0;
-      background: none;
-      font: inherit;
+    /* El texto de la fecha abre el selector nativo (input invisible encima). */
+    .date-pick {
+      position: relative;
+      cursor: pointer;
+    }
+    .date-text {
       color: var(--text);
-      min-width: 0;
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+    .date-pick input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      opacity: 0;
+      cursor: pointer;
     }
     .check {
       flex: none;
