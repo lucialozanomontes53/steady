@@ -40,7 +40,9 @@
             <span class="grow">
               <span class="month-name">{{ m.period | monthLabel }}</span>
               <span class="muted small meta">
-                Ocio {{ m.leisureSpentCents | money }} de {{ m.leisureBudgetCents | money }}
+                Ocio
+                <span [class.negative]="m.overLeisure">{{ m.leisureSpentCents | money }}</span>
+                de {{ m.leisureBudgetCents | money }}
                 @if (m.charges.length) {
                   · {{ m.paidCount }}/{{ m.charges.length }} pagados
                 }
