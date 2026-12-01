@@ -128,7 +128,9 @@
   .topbar .nav + .icon-btn {
     margin-left: auto;
   }
+  /* Menos margen a los lados en el móvil: las tarjetas casi de borde a borde. */
   .content {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }
