@@ -12,6 +12,10 @@ import {
 
 /** Ancho del botón de la papelera (px): lo que se queda abierta la fila. */
 const ACTION_WIDTH = 76;
+/** Aire entre el contenido de la fila y la papelera cuando está abierta. */
+const GAP = 16;
+/** Cuánto se desplaza la fila abierta. */
+const OPEN_OFFSET = ACTION_WIDTH + GAP;
 /** Movimiento mínimo (px) para decidir si el gesto es horizontal o de scroll. */
 const SLOP = 8;
 
@@ -120,7 +124,7 @@ export class SwipeRow {
   protected readonly dragging = signal(false);
   private readonly dragOffset = signal(0);
   protected readonly offset = computed(() =>
-    this.dragging() ? this.dragOffset() : this.isOpen() ? -ACTION_WIDTH : 0,
+    this.dragging() ? this.dragOffset() : this.isOpen() ? -OPEN_OFFSET : 0,
   );
 
   private start: { x: number; y: number; base: number; id: number } | null = null;
@@ -172,7 +176,7 @@ export class SwipeRow {
     let next = start.base + dx;
     if (next > 0) next = 0;
     // Pasado el ancho del botón, cuesta más (efecto goma).
-    if (next < -ACTION_WIDTH) next = -ACTION_WIDTH + (next + ACTION_WIDTH) / 3;
+    if (next < -OPEN_OFFSET) next = -OPEN_OFFSET + (next + OPEN_OFFSET) / 3;
     this.dragOffset.set(next);
   }
 
