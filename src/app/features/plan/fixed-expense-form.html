@@ -51,6 +51,23 @@
       </select>
     </label>
   </div>
+  <fieldset class="colors field" role="radiogroup" aria-label="Color">
+    <legend>Color</legend>
+    @for (c of colors; track c) {
+      <button
+        type="button"
+        role="radio"
+        class="swatch"
+        [class]="'c-' + c"
+        [attr.aria-checked]="expenseForm.color().value() === c"
+        [attr.aria-label]="colorLabels[c]"
+        [title]="colorLabels[c]"
+        (click)="expenseForm.color().value.set(c)"
+      >
+        <span></span>
+      </button>
+    }
+  </fieldset>
   @if (expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
     <p class="muted small hint">En los meses más cortos se cobrará el último día.</p>
   }

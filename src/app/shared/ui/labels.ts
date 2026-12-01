@@ -1,4 +1,9 @@
-import { FixedExpense, Periodicity, PurchasePriority } from '../../core/models/finance.models';
+import {
+  ExpenseColor,
+  FixedExpense,
+  Periodicity,
+  PurchasePriority,
+} from '../../core/models/finance.models';
 import { monthName } from '../../core/utils/date.utils';
 
 export const PERIODICITY_LABEL: Record<Periodicity, string> = {
@@ -14,6 +19,19 @@ export function scheduleLabel(e: FixedExpense): string {
     ? `${label} · día ${e.chargeDay}`
     : `${label} · día ${e.chargeDay}, ${monthName(e.anchorMonth).slice(0, 3)}`;
 }
+
+/** Nombre de cada color, para lectores de pantalla y el `title` del selector. */
+export const COLOR_LABELS: Record<ExpenseColor, string> = {
+  sand: 'Arena',
+  orange: 'Naranja',
+  red: 'Rojo',
+  pink: 'Rosa',
+  violet: 'Violeta',
+  blue: 'Azul',
+  teal: 'Turquesa',
+  green: 'Verde',
+  grey: 'Gris',
+};
 
 export function reminderLabel(days: number): string {
   if (days === 0) return 'El mismo día';

@@ -18,6 +18,7 @@ const expense = (over: Partial<FixedExpense> = {}): FixedExpense => ({
   anchorMonth: 1,
   active: true,
   reminderDays: null,
+  color: 'sand',
   ...over,
 });
 

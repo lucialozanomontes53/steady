@@ -22,6 +22,24 @@ export type ReminderOffset = 0 | 1 | 3 | 7;
 
 export const REMINDER_OFFSETS: readonly ReminderOffset[] = [0, 1, 3, 7];
 
+/** Colores para distinguir los gastos fijos (en el calendario y en el Plan). */
+export type ExpenseColor =
+  'sand' | 'orange' | 'red' | 'pink' | 'violet' | 'blue' | 'teal' | 'green' | 'grey';
+
+export const EXPENSE_COLORS: readonly ExpenseColor[] = [
+  'sand',
+  'orange',
+  'red',
+  'pink',
+  'violet',
+  'blue',
+  'teal',
+  'green',
+  'grey',
+];
+
+export const DEFAULT_EXPENSE_COLOR: ExpenseColor = 'sand';
+
 export interface FixedExpense {
   id: string;
   name: string;
@@ -37,6 +55,8 @@ export interface FixedExpense {
   active: boolean;
   /** `null` = usar el aviso por defecto de los ajustes. */
   reminderDays: ReminderOffset | null;
+  /** Color de su etiqueta. Los gastos guardados antes de existir llevan `sand`. */
+  color: ExpenseColor;
 }
 
 export type SavingsMode = 'percent' | 'amount';

@@ -101,6 +101,104 @@ a {
   color: inherit;
 }
 
+/* ---------- Colores de los gastos fijos (variable --c) ---------- */
+
+.c-sand {
+  --c: #c08a2e;
+}
+.c-orange {
+  --c: #d9772b;
+}
+.c-red {
+  --c: #c8483a;
+}
+.c-pink {
+  --c: #c9528a;
+}
+.c-violet {
+  --c: #7a5cc7;
+}
+.c-blue {
+  --c: #3b74c4;
+}
+.c-teal {
+  --c: #2a8f8f;
+}
+.c-green {
+  --c: #4b8b3b;
+}
+.c-grey {
+  --c: #7d7d77;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .c-sand {
+    --c: #e0b25e;
+  }
+  :root:not([data-theme='light']) .c-orange {
+    --c: #ec9a5a;
+  }
+  :root:not([data-theme='light']) .c-red {
+    --c: #ee8a73;
+  }
+  :root:not([data-theme='light']) .c-pink {
+    --c: #e98bb6;
+  }
+  :root:not([data-theme='light']) .c-violet {
+    --c: #a993e8;
+  }
+  :root:not([data-theme='light']) .c-blue {
+    --c: #7aa6ea;
+  }
+  :root:not([data-theme='light']) .c-teal {
+    --c: #5fc1bd;
+  }
+  :root:not([data-theme='light']) .c-green {
+    --c: #8cc477;
+  }
+  :root:not([data-theme='light']) .c-grey {
+    --c: #a5a5a0;
+  }
+}
+
+:root[data-theme='dark'] .c-sand {
+  --c: #e0b25e;
+}
+:root[data-theme='dark'] .c-orange {
+  --c: #ec9a5a;
+}
+:root[data-theme='dark'] .c-red {
+  --c: #ee8a73;
+}
+:root[data-theme='dark'] .c-pink {
+  --c: #e98bb6;
+}
+:root[data-theme='dark'] .c-violet {
+  --c: #a993e8;
+}
+:root[data-theme='dark'] .c-blue {
+  --c: #7aa6ea;
+}
+:root[data-theme='dark'] .c-teal {
+  --c: #5fc1bd;
+}
+:root[data-theme='dark'] .c-green {
+  --c: #8cc477;
+}
+:root[data-theme='dark'] .c-grey {
+  --c: #a5a5a0;
+}
+
+.color-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: var(--c);
+  vertical-align: 0.05em;
+}
+
 /* ---------- Bloques reutilizables ---------- */
 
 .page {

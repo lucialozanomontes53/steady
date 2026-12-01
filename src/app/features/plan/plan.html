@@ -25,7 +25,10 @@
                 [attr.aria-label]="(e.active ? 'Desactivar ' : 'Activar ') + e.name"
               />
               <div class="grow">
-                <div class="ellipsis">{{ e.name }}</div>
+                <div class="ellipsis">
+                  <span class="color-dot" [class]="'c-' + e.color" aria-hidden="true"></span>
+                  {{ e.name }}
+                </div>
                 <div class="muted small">{{ scheduleLabel(e) }}</div>
               </div>
               <span class="amount">{{ e.amountCents | money }}</span>

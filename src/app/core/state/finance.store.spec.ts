@@ -38,6 +38,7 @@ describe('FinanceStore', () => {
     anchorMonth: 1,
     active: true,
     reminderDays: null,
+    color: 'sand',
   } as const;
 
   it('calcula los tres cubos', () => {
