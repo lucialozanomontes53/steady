@@ -1,5 +1,8 @@
 import {
   DEFAULT_EXPENSE_COLOR,
+  DEFAULT_SPEND_CATEGORY,
+  LeisureExpense,
+  SPEND_CATEGORIES,
   EXPENSE_COLORS,
   SCHEMA_VERSION,
   SteadyData,
@@ -21,6 +24,16 @@ export function createDefaultData(today: string): SteadyData {
   };
 }
 
+/** Gastos puntuales: los antiguos no traen categoría (eran todos de ocio). */
+function normalizeSpends(list: unknown): LeisureExpense[] {
+  return Array.isArray(list)
+    ? (list as LeisureExpense[]).map((l) => ({
+        ...l,
+        category: SPEND_CATEGORIES.includes(l.category) ? l.category : DEFAULT_SPEND_CATEGORY,
+      }))
+    : [];
+}
+
 /**
  * Normaliza datos leídos de fuera (localStorage, import JSON, servidor):
  * rellena campos que falten con valores por defecto. Aquí irán las migraciones
@@ -39,6 +52,7 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
     currentMonth: {
       ...defaults.currentMonth,
       ...data.currentMonth,
+      leisure: normalizeSpends(data.currentMonth?.leisure),
       paidCharges: Array.isArray(data.currentMonth?.paidCharges)
         ? data.currentMonth.paidCharges
         : [],
@@ -50,7 +64,11 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
         }))
       : [],
     history: Array.isArray(data.history)
-      ? data.history.map((h) => ({ ...h, charges: Array.isArray(h.charges) ? h.charges : [] }))
+      ? data.history.map((h) => ({
+          ...h,
+          leisure: normalizeSpends(h.leisure),
+          charges: Array.isArray(h.charges) ? h.charges : [],
+        }))
       : [],
     // Añadido después de la v1 del esquema: los datos antiguos no lo traen.
     receivables: Array.isArray(data.receivables)

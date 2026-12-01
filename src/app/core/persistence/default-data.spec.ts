@@ -68,4 +68,31 @@ describe('normalizeData', () => {
     );
     expect(data?.fixedExpenses[0].color).toBe('sand');
   });
+
+  it('los gastos del mes guardados sin categoría pasan a ser de ocio', () => {
+    const base = createDefaultData('2026-11-30');
+    const old = { id: 'a', concept: 'Cine', amountCents: 900, date: '2026-11-03' };
+    const data = normalizeData(
+      {
+        ...base,
+        currentMonth: { ...base.currentMonth, leisure: [old] },
+        history: [
+          {
+            period: '2026-10',
+            closedAt: '2026-11-01T00:00:00.000Z',
+            salaryCents: 100,
+            fixedCents: 0,
+            savingsCents: 0,
+            leisureBudgetCents: 100,
+            leisureSpentCents: 900,
+            leisure: [old],
+            charges: [],
+          },
+        ],
+      },
+      '2026-11-30',
+    );
+    expect(data?.currentMonth.leisure[0].category).toBe('leisure');
+    expect(data?.history[0].leisure[0].category).toBe('leisure');
+  });
 });

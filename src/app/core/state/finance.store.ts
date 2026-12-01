@@ -11,6 +11,7 @@ import {
   ReceivableView,
   SavingsRule,
   Settings,
+  SpendCategory,
   SteadyData,
   UpcomingCharge,
 } from '../models/finance.models';
@@ -22,7 +23,9 @@ import {
   chargeKey,
   chargesInMonth,
   countdownLabel,
+  daysInMonth,
   diffDays,
+  makeIsoDate,
   monthKeyOf,
   nextChargeDate,
   parseMonthKey,
@@ -119,6 +122,26 @@ export class FinanceStore {
     [...this.state().currentMonth.leisure].sort((a, b) => b.date.localeCompare(a.date)),
   );
   readonly history = computed(() => this.state().history);
+
+  /** Primer y último día del mes abierto (los gastos puntuales se apuntan dentro de él). */
+  readonly periodBounds = computed(() => {
+    const { year, month } = parseMonthKey(this.period());
+    return {
+      first: makeIsoDate(year, month, 1),
+      last: makeIsoDate(year, month, daysInMonth(year, month)),
+    };
+  });
+
+  /** Lo gastado este mes por categoría, de más a menos (solo las que tienen algo). */
+  readonly spentByCategory = computed(() => {
+    const totals = new Map<SpendCategory, number>();
+    for (const l of this.state().currentMonth.leisure) {
+      totals.set(l.category, (totals.get(l.category) ?? 0) + l.amountCents);
+    }
+    return [...totals]
+      .map(([category, cents]) => ({ category, cents }))
+      .sort((a, b) => b.cents - a.cents);
+  });
 
   /** Meses cerrados, el más reciente primero. */
   readonly historyDesc = computed(() =>
@@ -382,8 +405,20 @@ export class FinanceStore {
     this.patch({ fixedExpenses: this.fixedExpenses().filter((e) => e.id !== id) });
   }
 
-  addLeisure(concept: string, amountCents: number, date = this.today()): LeisureExpense {
-    const item: LeisureExpense = { id: newId(), concept: concept.trim(), amountCents, date };
+  /** Apunta un gasto puntual (no fijo) del mes abierto. */
+  addLeisure(
+    concept: string,
+    amountCents: number,
+    date = this.today(),
+    category: SpendCategory = 'leisure',
+  ): LeisureExpense {
+    const item: LeisureExpense = {
+      id: newId(),
+      concept: concept.trim(),
+      amountCents,
+      date,
+      category,
+    };
     this.state.update((s) => ({
       ...s,
       currentMonth: { ...s.currentMonth, leisure: [...s.currentMonth.leisure, item] },
@@ -469,15 +504,15 @@ export class FinanceStore {
   }
 
   /**
-   * Marca una compra como hecha. Con `addToLeisure` además la apunta como gasto de
-   * ocio del mes (con el precio de la lista), y guarda el vínculo para poder deshacerlo.
+   * Marca una compra como hecha. Con `addToLeisure` además la apunta como gasto puntual
+   * del mes (categoría Compras) (con el precio de la lista), y guarda el vínculo para poder deshacerlo.
    */
   markPurchased(id: string, addToLeisure = false): void {
     const purchase = this.state().purchases.find((p) => p.id === id);
     if (!purchase || purchase.purchasedOn) return;
     const leisure =
       addToLeisure && purchase.priceCents > 0
-        ? this.addLeisure(purchase.name, purchase.priceCents)
+        ? this.addLeisure(purchase.name, purchase.priceCents, this.today(), 'shopping')
         : null;
     this.updatePurchaseRaw(id, { purchasedOn: this.today(), leisureId: leisure?.id ?? null });
   }

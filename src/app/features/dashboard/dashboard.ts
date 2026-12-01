@@ -7,7 +7,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { peopleLabel } from '../../shared/ui/labels';
 import { AlertList } from '../../shared/ui/alert-list';
 import { UpcomingList } from '../../shared/ui/upcoming-list';
-import { LeisureSection } from './leisure-section';
+import { MonthSpends } from './month-spends';
 import { MonthCharges } from './month-charges';
 import { SalarySummary } from './salary-summary';
 
@@ -19,7 +19,7 @@ import { SalarySummary } from './salary-summary';
     MonthLabelPipe,
     AlertList,
     UpcomingList,
-    LeisureSection,
+    MonthSpends,
     MonthCharges,
     SalarySummary,
   ],

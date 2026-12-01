@@ -163,3 +163,9 @@ h1 {
   background: var(--accent-soft);
   color: var(--accent);
 }
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

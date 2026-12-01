@@ -273,6 +273,27 @@ describe('FinanceStore', () => {
     expect(repo.saved?.salaryCents).toBe(150000);
   });
 
+  describe('gastos puntuales', () => {
+    it('se restan de lo disponible y se agrupan por categoría', () => {
+      store.setSalary(100000);
+      store.setSavings({ mode: 'amount', amountCents: 0 });
+      store.addLeisure('Cena', 4000);
+      store.addLeisure('Farmacia', 1250, '2026-11-02', 'health');
+      store.addLeisure('Cine', 900, '2026-11-03', 'leisure');
+
+      expect(store.leisureRemainingCents()).toBe(100000 - 6150);
+      expect(store.spentByCategory()).toEqual([
+        { category: 'leisure', cents: 4900 },
+        { category: 'health', cents: 1250 },
+      ]);
+      expect(store.leisure().map((l) => l.concept)).toEqual(['Cena', 'Cine', 'Farmacia']);
+    });
+
+    it('el mes abierto marca las fechas permitidas', () => {
+      expect(store.periodBounds()).toEqual({ first: '2026-11-01', last: '2026-11-30' });
+    });
+  });
+
   describe('Futuras compras', () => {
     const item = { url: null, note: '', priority: 'normal' } as const;
 
@@ -296,7 +317,7 @@ describe('FinanceStore', () => {
 
       store.markPurchased(p.id, true);
       expect(store.leisureRemainingCents()).toBe(before - 5000);
-      expect(store.leisure()[0].concept).toBe('Auriculares');
+      expect(store.leisure()[0]).toMatchObject({ concept: 'Auriculares', category: 'shopping' });
 
       store.unmarkPurchased(p.id);
       expect(store.leisureRemainingCents()).toBe(before);
