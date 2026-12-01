@@ -50,6 +50,8 @@
   cursor: pointer;
   font-variant-numeric: tabular-nums;
   text-align: center;
+  /* Para que las etiquetas midan su letra según el ancho de la casilla (cqw). */
+  container-type: inline-size;
 }
 
 .num {
@@ -137,10 +139,20 @@
   /* En el móvil la celda mide ~45px: sin mayúsculas cabe el nombre casi entero. */
   .tag {
     padding: 1px 2px;
-    font-size: 0.625rem;
+    /*
+     * La letra se ajusta al nombre (--len = nº de letras) para que quepa entero en la
+     * casilla: «Netflix» sale a ~10px y «Gimnasio» un poco más pequeño. Mínimo 7px.
+     */
+    font-size: clamp(7px, calc((100cqw - 4px) / (var(--len, 8) * 0.57)), 10.5px);
     letter-spacing: -0.01em;
     text-transform: none;
-    text-overflow: clip;
+    /* Varias palabras («Seguro coche») o una muy larga: hasta dos líneas. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }
 
