@@ -158,52 +158,17 @@
   transition: transform 0.15s;
 }
 
-.chevron.open {
-  transform: rotate(180deg);
+/* Input de fecha invisible encima de la fila: al tocarla se abre el selector nativo. */
+.payday-toggle {
+  position: relative;
 }
 
-.payday .days {
-  margin: 10px auto 0;
-}
-
-/* Cuadrícula de días como la del calendario: 7 columnas, círculos discretos. */
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 320px;
-}
-
-.day {
-  width: 36px;
-  height: 36px;
-  justify-self: center;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
+.payday-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
   cursor: pointer;
-}
-
-.day:hover {
-  background: var(--surface-2);
-}
-
-.day:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.day[aria-checked='true'] {
-  background: var(--accent);
-  color: var(--surface);
-  font-weight: 600;
 }
 
 .hint {
