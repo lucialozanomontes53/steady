@@ -24,8 +24,8 @@
       <div class="payday">
         <!-- Abre el selector de fecha nativo (en iPhone, el calendario del sistema): se usa su día. -->
         <label class="payday-toggle">
-          <span class="muted small">Día de cobro</span>
-          <span class="payday-value">Día {{ dayDraft() }}</span>
+          <span class="muted small">Cobro</span>
+          <span class="payday-value">día {{ dayDraft() }}</span>
           <svg
             class="chevron"
             width="14"
@@ -48,8 +48,8 @@
             (change)="pickDate(dayInput.value)"
           />
         </label>
-        <p class="muted small hint">{{ paydayHint() }}</p>
       </div>
+      <p class="muted small hint">{{ paydayHint() }}</p>
       <button type="submit" class="btn btn-primary" [disabled]="invalid()">Guardar</button>
       <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
     </form>
