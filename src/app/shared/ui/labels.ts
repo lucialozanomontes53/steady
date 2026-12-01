@@ -3,6 +3,7 @@ import {
   FixedExpense,
   Periodicity,
   PurchasePriority,
+  SpendCategory,
 } from '../../core/models/finance.models';
 import { monthName } from '../../core/utils/date.utils';
 
@@ -64,3 +65,26 @@ export const PRIORITY_LABELS: Record<PurchasePriority, string> = {
 export function itemsLabel(count: number): string {
   return count === 1 ? '1 cosa' : `${count} cosas`;
 }
+
+/** Nombre y color de cada categoría de gasto puntual. */
+export const CATEGORY_LABELS: Record<SpendCategory, string> = {
+  leisure: 'Ocio',
+  food: 'Comida',
+  home: 'Casa',
+  transport: 'Transporte',
+  health: 'Salud',
+  gifts: 'Regalos',
+  shopping: 'Compras',
+  other: 'Otros',
+};
+
+export const CATEGORY_COLORS: Record<SpendCategory, ExpenseColor> = {
+  leisure: 'violet',
+  food: 'green',
+  home: 'orange',
+  transport: 'blue',
+  health: 'red',
+  gifts: 'pink',
+  shopping: 'teal',
+  other: 'grey',
+};

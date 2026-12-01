@@ -71,11 +71,42 @@ export interface SavingsRule {
   amountCents: number;
 }
 
+/** Categoría de un gasto puntual (no fijo) del mes. */
+export type SpendCategory =
+  | 'leisure'
+  | 'food'
+  | 'home'
+  | 'transport'
+  | 'health'
+  | 'gifts'
+  | 'shopping'
+  | 'other';
+
+export const SPEND_CATEGORIES: readonly SpendCategory[] = [
+  'leisure',
+  'food',
+  'home',
+  'transport',
+  'health',
+  'gifts',
+  'shopping',
+  'other',
+];
+
+/** Los gastos apuntados antes de existir las categorías eran de ocio. */
+export const DEFAULT_SPEND_CATEGORY: SpendCategory = 'leisure';
+
+/**
+ * Gasto puntual del mes (una cena, un regalo, la farmacia...). Se resta de lo que queda
+ * para gastar tras fijos y ahorro. Se llama `LeisureExpense` y vive en `leisure` por
+ * compatibilidad con los datos guardados antes de tener categorías.
+ */
 export interface LeisureExpense {
   id: string;
   concept: string;
   amountCents: number;
   date: IsoDate;
+  category: SpendCategory;
 }
 
 /** Datos del mes en curso: lo que se reinicia con "Nuevo mes". */

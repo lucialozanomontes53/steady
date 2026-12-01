@@ -119,21 +119,26 @@
                 <p class="empty">Sin gastos fijos este mes.</p>
               }
 
-              <h2 class="section-title sub">Ocio</h2>
+              <h2 class="section-title sub">Gastos del mes</h2>
               @if (m.leisure.length) {
                 <ul class="list">
                   @for (l of m.leisure; track l.id) {
                     <li>
                       <div class="grow">
                         <div class="ellipsis">{{ l.concept }}</div>
-                        <div class="muted small">{{ l.date | shortDate }}</div>
+                        <div class="muted small meta">
+                          <span [class]="'cat c-' + colors[l.category]">{{
+                            labels[l.category]
+                          }}</span>
+                          {{ l.date | shortDate }}
+                        </div>
                       </div>
                       <span class="amount">{{ l.amountCents | money }}</span>
                     </li>
                   }
                 </ul>
               } @else {
-                <p class="empty">Sin gastos de ocio.</p>
+                <p class="empty">Sin gastos apuntados.</p>
               }
             </div>
           }

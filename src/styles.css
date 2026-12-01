@@ -103,6 +103,18 @@ a {
 
 /* ---------- Colores de los gastos fijos (variable --c) ---------- */
 
+/* Etiqueta de categoría de un gasto puntual (Resumen e historial). */
+.cat {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  box-shadow: inset 2px 0 0 var(--c);
+}
+
 .c-sand {
   --c: #c08a2e;
 }

@@ -4,6 +4,7 @@ import { MonthKey, MonthSnapshot } from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
 import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { CATEGORY_COLORS, CATEGORY_LABELS } from '../../shared/ui/labels';
 
 /** Mes cerrado con lo que se muestra ya calculado. */
 interface MonthRow extends MonthSnapshot {
@@ -14,7 +15,7 @@ interface MonthRow extends MonthSnapshot {
 
 /**
  * Historial: meses cerrados con "Nuevo mes", el más reciente arriba.
- * Cada mes se despliega para ver el reparto, qué cargos se pagaron y el ocio.
+ * Cada mes se despliega para ver el reparto, qué cargos se pagaron y los gastos puntuales.
  */
 @Component({
   selector: 'app-history',
@@ -27,6 +28,8 @@ export class History {
 
   /** Mes desplegado (solo uno a la vez para no alargar la página). */
   protected readonly open = signal<MonthKey | null>(null);
+  protected readonly labels = CATEGORY_LABELS;
+  protected readonly colors = CATEGORY_COLORS;
 
   protected readonly months = computed<MonthRow[]>(() =>
     this.store.historyDesc().map((h) => ({
