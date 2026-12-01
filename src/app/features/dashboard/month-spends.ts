@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { SPEND_CATEGORIES, SpendCategory } from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
@@ -185,6 +185,14 @@ export class MonthSpends {
   protected readonly colors = CATEGORY_COLORS;
 
   private readonly model = signal<SpendDraft>(this.emptyDraft('leisure'));
+
+  /** Si cambia el mes abierto (p. ej. al elegir el día de cobro), la fecha vuelve a hoy. */
+  private readonly keepDateInPeriod = effect(() => {
+    const { first, last } = this.store.periodBounds();
+    const today = this.store.today();
+    const date = today < first ? first : today > last ? last : today;
+    untracked(() => this.model.update((m) => ({ ...m, date })));
+  });
   protected readonly spendForm = form(this.model, (path) => {
     required(path.concept);
     validate(path.amount, ({ value }) => {
