@@ -1,5 +1,6 @@
 import { FixedExpense } from '../models/finance.models';
 import {
+  addDays,
   addMonths,
   chargeDateIn,
   chargesInMonth,
@@ -21,6 +22,12 @@ const expense = (over: Partial<FixedExpense> = {}): FixedExpense => ({
 });
 
 describe('date.utils', () => {
+  it('suma días cruzando meses y años', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
   it('ajusta el día 31 al último día de meses cortos', () => {
     const e = expense({ chargeDay: 31 });
     expect(chargeDateIn(e, 2026, 2)).toBe('2026-02-28');

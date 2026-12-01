@@ -51,6 +51,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/purchases/purchases').then((m) => m.Purchases),
       },
       {
+        path: 'historial',
+        title: 'Historial · Steady',
+        loadComponent: () => import('./features/history/history').then((m) => m.History),
+      },
+      {
         path: 'perfil',
         title: 'Perfil · Steady',
         loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),

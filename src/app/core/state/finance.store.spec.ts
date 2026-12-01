@@ -183,6 +183,89 @@ describe('FinanceStore', () => {
     expect(store.history()[0]).toMatchObject({ period: '2026-11', leisureSpentCents: 4000 });
   });
 
+  describe('cargos pagados e historial', () => {
+    it('marca y desmarca un cargo del mes y suma lo pagado', () => {
+      const rent = store.addFixedExpense({
+        ...base,
+        name: 'Alquiler',
+        amountCents: 80000,
+        chargeDay: 1,
+      });
+      store.addFixedExpense({ ...base, name: 'Gimnasio', amountCents: 3000, chargeDay: 28 });
+
+      store.toggleChargePaid(rent.id, '2026-11-01');
+      expect(store.paidChargesCount()).toBe(1);
+      expect(store.paidFixedCents()).toBe(80000);
+      expect(store.unpaidFixedCents()).toBe(3000);
+      expect(store.monthCharges().find((c) => c.expense.id === rent.id)?.paid).toBe(true);
+
+      store.toggleChargePaid(rent.id, '2026-11-01');
+      expect(store.paidChargesCount()).toBe(0);
+    });
+
+    it('no deja marcar cargos de otro mes', () => {
+      const rent = store.addFixedExpense({
+        ...base,
+        name: 'Alquiler',
+        amountCents: 80000,
+        chargeDay: 1,
+      });
+      store.toggleChargePaid(rent.id, '2026-12-01');
+      expect(store.data().currentMonth.paidCharges).toEqual([]);
+    });
+
+    it('un cargo pagado por adelantado deja de avisar y pasa al siguiente', () => {
+      today.set('2026-11-20');
+      const gym = store.addFixedExpense({
+        ...base,
+        name: 'Gimnasio',
+        amountCents: 3000,
+        chargeDay: 21,
+      });
+      expect(store.reminders()).toHaveLength(1);
+
+      store.toggleChargePaid(gym.id, '2026-11-21');
+
+      expect(store.reminders()).toHaveLength(0);
+      expect(store.nextCharge()?.date).toBe('2026-12-21');
+    });
+
+    it('Nuevo mes guarda los cargos con su estado y empieza sin pagos', () => {
+      const rent = store.addFixedExpense({
+        ...base,
+        name: 'Alquiler',
+        amountCents: 80000,
+        chargeDay: 1,
+      });
+      store.addFixedExpense({ ...base, name: 'Gimnasio', amountCents: 3000, chargeDay: 28 });
+      store.toggleChargePaid(rent.id, '2026-11-01');
+      today.set('2026-12-02');
+
+      store.startNewMonth();
+      store.removeFixedExpense(rent.id);
+
+      expect(store.data().currentMonth.paidCharges).toEqual([]);
+      expect(store.history()[0].charges).toEqual([
+        {
+          expenseId: rent.id,
+          name: 'Alquiler',
+          amountCents: 80000,
+          date: '2026-11-01',
+          paid: true,
+        },
+        expect.objectContaining({ name: 'Gimnasio', paid: false }),
+      ]);
+    });
+
+    it('ordena el historial del más reciente al más antiguo', () => {
+      today.set('2026-12-01');
+      store.startNewMonth();
+      today.set('2027-01-01');
+      store.startNewMonth();
+      expect(store.historyDesc().map((h) => h.period)).toEqual(['2026-12', '2026-11']);
+    });
+  });
+
   it('persiste los cambios en el repositorio', () => {
     store.setSalary(150000);
     TestBed.tick();

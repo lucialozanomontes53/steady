@@ -47,6 +47,17 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
 }
 
+/** Suma (o resta) días a una fecha ISO. */
+export function addDays(iso: IsoDate, delta: number): IsoDate {
+  const { year, month, day } = parseIsoDate(iso);
+  return toIsoDate(new Date(year, month - 1, day + delta));
+}
+
+/** Clave de un cargo concreto (gasto + fecha), la que se guarda en `paidCharges`. */
+export function chargeKey(expenseId: string, date: IsoDate): string {
+  return `${expenseId}@${date}`;
+}
+
 /** Días entre dos fechas ISO (b - a). Usa UTC para no verse afectado por el horario de verano. */
 export function diffDays(a: IsoDate, b: IsoDate): number {
   const pa = parseIsoDate(a);

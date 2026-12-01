@@ -63,13 +63,25 @@ export interface MonthState {
   period: MonthKey;
   leisure: LeisureExpense[];
   /**
-   * Cargos marcados como pagados, con clave `${expenseId}@${fecha}`.
-   * Preparado para la fase de "marcar como pagado"; aún sin interfaz.
+   * Cargos del mes marcados como pagados, con clave `${expenseId}@${fecha}`
+   * (ver `chargeKey`). Se vacía con "Nuevo mes" y queda guardado en el historial.
    */
   paidCharges: string[];
 }
 
-/** Foto de un mes cerrado, para el futuro historial. */
+/**
+ * Cargo de un mes cerrado, copiado tal cual estaba: si luego se borra o cambia el
+ * gasto fijo, el historial sigue mostrando lo que hubo.
+ */
+export interface SnapshotCharge {
+  expenseId: string;
+  name: string;
+  amountCents: number;
+  date: IsoDate;
+  paid: boolean;
+}
+
+/** Foto de un mes cerrado que guarda "Nuevo mes" (se ve en `/historial`). */
 export interface MonthSnapshot {
   period: MonthKey;
   closedAt: string;
@@ -79,6 +91,8 @@ export interface MonthSnapshot {
   leisureBudgetCents: number;
   leisureSpentCents: number;
   leisure: LeisureExpense[];
+  /** Cargos del mes y si se marcaron como pagados (vacío en meses cerrados antes de guardarlo). */
+  charges: SnapshotCharge[];
 }
 
 /** Un cobro (total o parcial) de dinero que me deben. */
@@ -164,6 +178,12 @@ export interface SteadyData {
 export interface Charge {
   expense: FixedExpense;
   date: IsoDate;
+}
+
+/** Cargo del mes abierto con su estado de pago. */
+export interface MonthCharge extends Charge {
+  key: string;
+  paid: boolean;
 }
 
 /** Cargo próximo con su cuenta atrás ya calculada. */
