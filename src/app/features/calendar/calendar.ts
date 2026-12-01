@@ -106,20 +106,23 @@ export class Calendar {
         },
       });
     };
+    // El sueldo entra el primer día de cada mes de cobro (el día de cobro, o antes si
+    // se cerró el mes antes de tiempo). Si aún no ha llegado, se ve como previsto.
+    const today = this.store.today();
     for (const h of this.store.history()) {
-      if (h.salaryReceivedOn) income(`salary@${h.period}`, 'Sueldo', h.salaryCents, h.salaryReceivedOn);
+      // Meses cerrados antes de existir el día de cobro: el día 1.
+      const date = h.salaryReceivedOn ?? h.first ?? `${h.period}-01`;
+      if (h.salaryCents > 0) income(`salary@${h.period}`, 'Sueldo', h.salaryCents, date);
       for (const i of h.incomes) income(i.id, i.source, i.amountCents, i.date);
     }
-    const received = this.store.salaryReceivedOn();
-    if (received) {
-      income('salary@open', 'Sueldo', this.store.salaryCents(), received);
-    } else if (this.store.expectedSalaryDate()) {
-      income('salary@open', 'Sueldo', this.store.salaryCents(), this.store.expectedSalaryDate()!, true);
+    const salaryDate = this.store.periodBounds().first;
+    if (this.store.salaryCents() > 0) {
+      income('salary@open', 'Sueldo', this.store.salaryCents(), salaryDate, salaryDate > today);
     }
     // Meses que aún no han llegado: el sueldo previsto en su día de cobro.
     if (this.store.salaryDay()) {
       const date = paydayIn(this.store.payday(), year, month);
-      if (date > this.store.periodBounds().last) {
+      if (date > this.store.periodBounds().last && this.store.salaryCents() > 0) {
         income(`salary@${date}`, 'Sueldo', this.store.salaryCents(), date, true);
       }
     }

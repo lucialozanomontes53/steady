@@ -71,7 +71,8 @@
     </button>
     @if (store.extraIncomeCents() > 0) {
       <p class="extra muted small">
-        + <span class="amount">{{ store.extraIncomeCents() | money }}</span> de ingresos extra
+        <span class="amount plus">+{{ store.extraIncomeCents() | money }}</span> extra ·
+        <span class="amount total">{{ store.incomeCents() | money }}</span> en total este mes
       </p>
     }
   }
