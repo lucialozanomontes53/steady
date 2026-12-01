@@ -16,7 +16,12 @@
       </button>
       <button type="button" class="month" (click)="goToday()" title="Ir a hoy">
         <h2 id="cal-title">{{ viewKey() | monthLabel }}</h2>
-        <span class="muted small amount">{{ monthTotal() | money }} en cargos</span>
+        <span class="muted small amount">
+          {{ monthTotal() | money }} en cargos
+          @if (spendsTotal() > 0) {
+            · {{ spendsTotal() | money }} en gastos
+          }
+        </span>
       </button>
       <button type="button" class="icon-btn" (click)="move(1)" aria-label="Mes siguiente">
         <svg
@@ -47,23 +52,19 @@
           role="gridcell"
           [class.today]="d.isToday"
           [class.past]="d.isPast"
-          [class.has]="d.charges.length"
+          [class.has]="d.entries.length"
           [attr.aria-selected]="selected() === d.date"
-          [attr.aria-label]="(d.date | shortDate) + (d.charges.length ? ': ' + names(d) : '')"
+          [attr.aria-label]="(d.date | shortDate) + (d.entries.length ? ': ' + names(d) : '')"
           (click)="selected.set(d.date)"
         >
           <span class="num">{{ d.day }}</span>
-          @for (c of d.charges.slice(0, d.charges.length > 2 ? 1 : 2); track c.expense.id) {
-            <span
-              class="tag"
-              [class]="'c-' + c.expense.color"
-              [class.paid]="isPaid(c)"
-              aria-hidden="true"
-              ><span class="tag-text" appFadeOverflow>{{ c.expense.name }}</span></span
+          @for (e of d.entries.slice(0, d.entries.length > 2 ? 1 : 2); track e.id) {
+            <span class="tag" [class]="'c-' + e.color" [class.paid]="e.paid" aria-hidden="true"
+              ><span class="tag-text" appFadeOverflow>{{ e.name }}</span></span
             >
           }
-          @if (d.charges.length > 2) {
-            <span class="tag more" aria-hidden="true">+{{ d.charges.length - 1 }}</span>
+          @if (d.entries.length > 2) {
+            <span class="tag more" aria-hidden="true">+{{ d.entries.length - 1 }}</span>
           }
         </button>
       }
@@ -72,27 +73,25 @@
     @if (selectedCell(); as cell) {
       <div class="detail">
         <p class="muted small">{{ cell.date | shortDate }}</p>
-        @if (cell.charges.length) {
+        @if (cell.entries.length) {
           <ul class="list">
-            @for (c of cell.charges; track c.expense.id) {
+            @for (e of cell.entries; track e.id) {
               <li>
                 <span class="grow ellipsis">
-                  <span
-                    class="color-dot"
-                    [class]="'c-' + c.expense.color"
-                    aria-hidden="true"
-                  ></span>
-                  {{ c.expense.name }}
+                  <span class="color-dot" [class]="'c-' + e.color" aria-hidden="true"></span>
+                  {{ e.name }}
                 </span>
-                @if (isPaid(c)) {
+                @if (e.category) {
+                  <span class="cat" [class]="'c-' + e.color">{{ categoryLabels[e.category] }}</span>
+                } @else if (e.paid) {
                   <span class="badge soon">Pagado</span>
                 }
-                <span class="amount">{{ c.expense.amountCents | money }}</span>
+                <span class="amount">{{ e.amountCents | money }}</span>
               </li>
             }
           </ul>
         } @else {
-          <p class="empty">Sin cargos este día.</p>
+          <p class="empty">Nada apuntado este día.</p>
         }
       </div>
     }

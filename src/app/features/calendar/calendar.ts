@@ -1,5 +1,10 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { Charge, IsoDate } from '../../core/models/finance.models';
+import {
+  ExpenseColor,
+  IsoDate,
+  LeisureExpense,
+  SpendCategory,
+} from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
 import {
   addMonths,
@@ -13,12 +18,24 @@ import {
 import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { FadeOverflow } from '../../shared/ui/fade-overflow';
+import { CATEGORY_COLORS, CATEGORY_LABELS } from '../../shared/ui/labels';
 import { UpcomingList } from '../../shared/ui/upcoming-list';
+
+/** Lo que aparece en un día: un cargo fijo o un gasto puntual. */
+interface DayEntry {
+  id: string;
+  name: string;
+  amountCents: number;
+  color: ExpenseColor;
+  paid: boolean;
+  /** Solo en los gastos puntuales. */
+  category: SpendCategory | null;
+}
 
 interface DayCell {
   date: IsoDate;
   day: number;
-  charges: Charge[];
+  entries: DayEntry[];
   totalCents: number;
   isToday: boolean;
   isPast: boolean;
@@ -26,7 +43,10 @@ interface DayCell {
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
-/** Cuadrícula mensual ligera + lista de próximos cargos. Sin librerías de calendario. */
+/**
+ * Cuadrícula mensual ligera con los cargos fijos y los gastos puntuales de cada día,
+ * más la lista de próximos cargos. Sin librerías de calendario.
+ */
 @Component({
   selector: 'app-calendar',
   imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe, UpcomingList, FadeOverflow],
@@ -49,6 +69,19 @@ export class Calendar {
     this.charges().reduce((sum, c) => sum + c.expense.amountCents, 0),
   );
 
+  /** Gastos puntuales del mes visible: los del mes abierto o los guardados en el historial. */
+  protected readonly spends = computed<LeisureExpense[]>(() => {
+    const key = this.viewKey();
+    if (key === this.store.period()) return this.store.leisure();
+    return this.store.history().find((h) => h.period === key)?.leisure ?? [];
+  });
+
+  protected readonly spendsTotal = computed(() =>
+    this.spends().reduce((sum, l) => sum + l.amountCents, 0),
+  );
+
+  protected readonly categoryLabels = CATEGORY_LABELS;
+
   /** Huecos antes del día 1 (semana empieza en lunes). */
   protected readonly leadingBlanks = computed(() => {
     const { year, month } = this.view();
@@ -58,28 +91,51 @@ export class Calendar {
   protected readonly days = computed<DayCell[]>(() => {
     const { year, month } = this.view();
     const today = this.store.today();
-    const byDate = new Map<IsoDate, Charge[]>();
-    for (const c of this.charges()) byDate.set(c.date, [...(byDate.get(c.date) ?? []), c]);
+    const paid = this.paidKeys();
+    const byDate = new Map<IsoDate, DayEntry[]>();
+    const push = (date: IsoDate, entry: DayEntry) =>
+      byDate.set(date, [...(byDate.get(date) ?? []), entry]);
+    // Primero los cargos fijos y después los gastos puntuales del día.
+    for (const c of this.charges()) {
+      push(c.date, {
+        id: chargeKey(c.expense.id, c.date),
+        name: c.expense.name,
+        amountCents: c.expense.amountCents,
+        color: c.expense.color,
+        paid: paid.has(chargeKey(c.expense.id, c.date)),
+        category: null,
+      });
+    }
+    for (const l of [...this.spends()].reverse()) {
+      push(l.date, {
+        id: l.id,
+        name: l.concept,
+        amountCents: l.amountCents,
+        color: CATEGORY_COLORS[l.category],
+        paid: false,
+        category: l.category,
+      });
+    }
     return Array.from({ length: daysInMonth(year, month) }, (_, i) => {
       const date = makeIsoDate(year, month, i + 1);
-      const charges = byDate.get(date) ?? [];
+      const entries = byDate.get(date) ?? [];
       return {
         date,
         day: i + 1,
-        charges,
-        totalCents: charges.reduce((s, c) => s + c.expense.amountCents, 0),
+        entries,
+        totalCents: entries.reduce((s, e) => s + e.amountCents, 0),
         isToday: date === today,
         isPast: date < today,
       };
     });
   });
 
-  /** Día seleccionado; al cambiar de mes se reinicia al primer día con cargos. */
+  /** Día seleccionado; al cambiar de mes se reinicia al primer día con algo apuntado. */
   protected readonly selected = linkedSignal<IsoDate | null>(() => {
     const today = this.store.today();
     const days = this.days();
     return (
-      days.find((d) => d.date === today)?.date ?? days.find((d) => d.charges.length)?.date ?? null
+      days.find((d) => d.date === today)?.date ?? days.find((d) => d.entries.length)?.date ?? null
     );
   });
 
@@ -98,13 +154,9 @@ export class Calendar {
       ),
   );
 
-  protected isPaid(c: Charge): boolean {
-    return this.paidKeys().has(chargeKey(c.expense.id, c.date));
-  }
-
-  /** "Netflix y Móvil (pagado)" para lectores de pantalla. */
+  /** "Netflix (pagado), Cena" para lectores de pantalla. */
   protected names(d: DayCell): string {
-    return d.charges.map((c) => c.expense.name + (this.isPaid(c) ? ' (pagado)' : '')).join(', ');
+    return d.entries.map((e) => e.name + (e.paid ? ' (pagado)' : '')).join(', ');
   }
 
   protected move(delta: number): void {
