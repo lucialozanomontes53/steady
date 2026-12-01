@@ -126,9 +126,9 @@ interface SpendDraft {
     .quick-add .concept {
       grid-column: 1 / -1;
     }
-    @media (min-width: 560px) {
+    @media (min-width: 640px) {
       .quick-add {
-        grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+        grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(max-content, 1fr) auto;
       }
       .quick-add .concept {
         grid-column: auto;

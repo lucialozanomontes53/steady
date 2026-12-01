@@ -112,13 +112,6 @@
   text-align: left;
 }
 
-/* Pagado: el color se apaga para que destaque lo que falta. */
-.tag.paid {
-  background: var(--surface-2);
-  box-shadow: inset 2px 0 0 var(--border);
-  color: var(--muted);
-}
-
 /* Ingresos: color de acento y "+" delante; el sueldo previsto, solo con borde. */
 .tag.income,
 .color-dot.income {
