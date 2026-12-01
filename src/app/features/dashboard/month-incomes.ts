@@ -1,9 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { FinanceStore } from '../../core/state/finance.store';
-import { diffDays } from '../../core/utils/date.utils';
 import { parseEuroInput } from '../../core/utils/money';
-import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
+import { ShortDatePipe, DmyPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
 interface IncomeDraft {
@@ -13,70 +12,20 @@ interface IncomeDraft {
 }
 
 /**
- * Ingresos del mes: el sueldo (con un check para marcar el día en que llegó) y los
- * ingresos extra con su origen. Los extra suman a lo que queda para el ocio.
+ * Ingresos extra del mes (aparte del sueldo, que se edita arriba) con su origen.
+ * Suman a lo que queda para el ocio y al total del mes.
  */
 @Component({
   selector: 'app-month-incomes',
-  imports: [FormField, MoneyPipe, ShortDatePipe],
+  imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe],
   template: `
     <section class="card" aria-labelledby="incomes-title">
       <div class="section-head">
-        <h2 id="incomes-title" class="section-title">Ingresos del mes</h2>
-        <span class="muted small amount">Entrado {{ store.receivedIncomeCents() | money }}</span>
+        <h2 id="incomes-title" class="section-title">Ingresos extra</h2>
+        @if (store.extraIncomeCents() > 0) {
+          <span class="small amount income">+{{ store.extraIncomeCents() | money }}</span>
+        }
       </div>
-
-      <ul class="list salary-row">
-        <li [class.received]="store.salaryReceivedOn()">
-          <button
-            type="button"
-            class="check"
-            [attr.aria-pressed]="!!store.salaryReceivedOn()"
-            [attr.aria-label]="store.salaryReceivedOn() ? 'Desmarcar sueldo cobrado' : 'Marcar sueldo como cobrado'"
-            (click)="toggleReceived()"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </button>
-          <div class="grow">
-            <div class="ellipsis">Sueldo</div>
-            <div class="muted small meta">
-              @if (store.salaryReceivedOn(); as received) {
-                <label class="date-pick">
-                  Cobrado el <span class="date-text">{{ received | shortDate }}</span>
-                  <input
-                    #receivedInput
-                    type="date"
-                    (click)="openPicker(receivedInput)"
-                    aria-label="Cambiar el día en que llegó el sueldo"
-                    [value]="received"
-                    (change)="receivedInput.value && store.setSalaryReceived(receivedInput.value)"
-                  />
-                </label>
-              } @else if (store.expectedSalaryDate(); as expected) {
-                <span class="badge" [class.today]="daysToSalary()! <= 0">{{ salaryWhen() }}</span>
-                {{ expected | shortDate }}
-              } @else {
-                Márcalo cuando llegue
-              }
-            </div>
-          </div>
-          <span class="amount income">+{{ store.salaryCents() | money }}</span>
-        </li>
-      </ul>
-
-      <h3 class="section-title sub">Ingresos extra</h3>
 
       <form class="quick-add" (submit)="add($event)">
         <input
@@ -99,15 +48,33 @@ interface IncomeDraft {
           [class.invalid]="incomeForm.amount().touched() && incomeForm.amount().invalid()"
           [formField]="incomeForm.amount"
         />
-        <input
-          class="input"
-          type="date"
-          aria-label="Fecha"
-          [min]="store.periodBounds().first"
-          [max]="store.periodBounds().last"
-          [class.invalid]="incomeForm.date().invalid()"
-          [formField]="incomeForm.date"
-        />
+        <span class="input date-field" [class.invalid]="incomeForm.date().invalid()">
+          @if (incomeForm.date().value(); as d) {
+            <span>{{ d | dmy }}</span>
+          } @else {
+            <span class="placeholder">dd/mm/aaaa</span>
+          }
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+          <input
+            type="date"
+            aria-label="Fecha"
+            [min]="store.periodBounds().first"
+            [max]="store.periodBounds().last"
+            [formField]="incomeForm.date"
+          />
+        </span>
         <button type="submit" class="btn btn-primary">Añadir</button>
       </form>
 
@@ -166,106 +133,13 @@ interface IncomeDraft {
         grid-column: auto;
       }
     }
-    .salary-row {
-      margin-bottom: 4px;
-    }
     .income {
       color: var(--accent);
-    }
-    .sub {
-      margin-top: 16px;
-    }
-    .meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-    }
-    .meta .badge {
-      padding: 0 8px;
-      font-size: 0.72rem;
-    }
-    /* El texto de la fecha abre el selector nativo (input invisible encima). */
-    .date-pick {
-      position: relative;
-      cursor: pointer;
-    }
-    .date-text {
-      color: var(--text);
-      text-decoration: underline dotted;
-      text-underline-offset: 3px;
-    }
-    .date-pick input {
-      position: absolute;
-      inset: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      opacity: 0;
-      font-size: 16px;
-      cursor: pointer;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    .date-pick input::-webkit-calendar-picker-indicator {
-      position: absolute;
-      inset: 0;
-      width: auto;
-      height: auto;
-      margin: 0;
-      padding: 0;
-      cursor: pointer;
-    }
-    .check {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 28px;
-      height: 28px;
-      padding: 0;
-      border-radius: 999px;
-      border: 1.5px solid var(--border);
-      background: transparent;
-      color: transparent;
-      cursor: pointer;
-      transition:
-        background 0.15s,
-        border-color 0.15s,
-        color 0.15s;
-    }
-    .check:hover {
-      border-color: var(--muted);
-    }
-    .check:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .received .check {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--surface);
     }
   `,
 })
 export class MonthIncomes {
   protected readonly store = inject(FinanceStore);
-
-  protected readonly daysToSalary = computed(() => {
-    const expected = this.store.expectedSalaryDate();
-    return expected ? diffDays(this.store.today(), expected) : null;
-  });
-
-  /** "Hoy", "Mañana", "En 3 días" o "Hace 2 días" si ya tocaba y no está marcado. */
-  protected readonly salaryWhen = computed(() => {
-    const days = this.daysToSalary() ?? 0;
-    if (days === 0) return 'Hoy';
-    if (days === 1) return 'Mañana';
-    if (days > 1) return `En ${days} días`;
-    return days === -1 ? 'Ayer' : `Hace ${-days} días`;
-  });
 
   private readonly model = signal<IncomeDraft>(this.emptyDraft());
   protected readonly incomeForm = form(this.model, (path) => {
@@ -293,16 +167,6 @@ export class MonthIncomes {
     return { source: '', amount: '', date: this.clampToPeriod(this.store.today()) };
   }
 
-  /** Al marcarlo se guarda hoy como día de cobro (se puede cambiar después). */
-  protected toggleReceived(): void {
-    if (this.store.salaryReceivedOn()) {
-      this.store.setSalaryReceived(null);
-      return;
-    }
-    const today = this.store.today();
-    this.store.setSalaryReceived(today > this.store.periodBounds().last ? this.store.periodBounds().last : today);
-  }
-
   protected async add(event: Event): Promise<void> {
     event.preventDefault();
     await submit(this.incomeForm, async () => {
@@ -312,14 +176,5 @@ export class MonthIncomes {
       this.incomeForm().reset();
       return undefined;
     });
-  }
-
-  /** En escritorio el selector solo se abre desde el icono: lo abrimos al tocar toda la fila. */
-  protected openPicker(input: HTMLInputElement): void {
-    try {
-      input.showPicker();
-    } catch {
-      // Navegadores sin showPicker: ya lo abre el propio toque.
-    }
   }
 }

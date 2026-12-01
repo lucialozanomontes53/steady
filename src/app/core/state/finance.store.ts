@@ -139,16 +139,6 @@ export class FinanceStore {
     return early ? { ...range, first: received } : range;
   });
 
-  /** Día en que debería llegar el sueldo de este mes (`null` si no hay día de cobro). */
-  readonly expectedSalaryDate = computed(() =>
-    this.salaryDay() ? periodRange(this.period(), this.payday()).first : null,
-  );
-
-  /** Lo que ya ha entrado: el sueldo si está marcado como cobrado y los extras. */
-  readonly receivedIncomeCents = computed(
-    () => (this.salaryReceivedOn() ? this.salaryCents() : 0) + this.extraIncomeCents(),
-  );
-
   /** Periodo al que pertenece hoy según el día de cobro. */
   readonly todayPeriod = computed(() => periodOf(this.today(), this.payday()));
 

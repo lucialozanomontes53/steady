@@ -3,7 +3,7 @@ import { FormField, form, required, submit, validate } from '@angular/forms/sign
 import { SPEND_CATEGORIES, SpendCategory } from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
 import { parseEuroInput } from '../../core/utils/money';
-import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
+import { ShortDatePipe, DmyPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from '../../shared/ui/labels';
 
@@ -20,7 +20,7 @@ interface SpendDraft {
  */
 @Component({
   selector: 'app-month-spends',
-  imports: [FormField, MoneyPipe, ShortDatePipe],
+  imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe],
   template: `
     <section class="card" aria-labelledby="spends-title">
       <div class="section-head">
@@ -59,15 +59,33 @@ interface SpendDraft {
             <option [value]="c">{{ labels[c] }}</option>
           }
         </select>
-        <input
-          class="input"
-          type="date"
-          aria-label="Fecha"
-          [min]="store.periodBounds().first"
-          [max]="store.periodBounds().last"
-          [class.invalid]="spendForm.date().invalid()"
-          [formField]="spendForm.date"
-        />
+        <span class="input date-field" [class.invalid]="spendForm.date().invalid()">
+          @if (spendForm.date().value(); as d) {
+            <span>{{ d | dmy }}</span>
+          } @else {
+            <span class="placeholder">dd/mm/aaaa</span>
+          }
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+          <input
+            type="date"
+            aria-label="Fecha"
+            [min]="store.periodBounds().first"
+            [max]="store.periodBounds().last"
+            [formField]="spendForm.date"
+          />
+        </span>
         <button type="submit" class="btn btn-primary">Añadir</button>
       </form>
 

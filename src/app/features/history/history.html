@@ -79,8 +79,8 @@
                   <dt>Sueldo</dt>
                   <dd class="amount">
                     {{ m.salaryCents | money }}
-                    @if (m.salaryReceivedOn) {
-                      <span class="muted small">cobrado {{ m.salaryReceivedOn | shortDate }}</span>
+                    @if (m.salaryReceivedOn ?? m.first; as paidOn) {
+                      <span class="muted small">el {{ paidOn | shortDate }}</span>
                     }
                   </dd>
                 </div>
@@ -88,6 +88,10 @@
                   <div>
                     <dt>Ingresos extra</dt>
                     <dd class="amount income">+{{ m.extraIncomeCents | money }}</dd>
+                  </div>
+                  <div>
+                    <dt>Total del mes</dt>
+                    <dd class="amount">{{ m.salaryCents + m.extraIncomeCents | money }}</dd>
                   </div>
                 }
                 <div>

@@ -1,3 +1,4 @@
+import { DmyPipe } from '../../shared/pipes/dates.pipe';
 import { Component, effect, input, output, signal } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { Receivable } from '../../core/models/finance.models';
@@ -15,7 +16,7 @@ interface ReceivableDraft {
 /** Alta / edición de dinero que me deben (Signal Forms). */
 @Component({
   selector: 'app-receivable-form',
-  imports: [FormField],
+  imports: [DmyPipe, FormField],
   template: `
     <form (submit)="onSubmit($event)">
       <div class="form-grid">
@@ -51,16 +52,51 @@ interface ReceivableDraft {
         </label>
         <label class="field">
           Fecha
-          <input class="input" type="date" [formField]="draftForm.date" />
+          <span class="input date-field">
+            @if (draftForm.date().value(); as d) {
+              <span>{{ d | dmy }}</span>
+            } @else {
+              <span class="placeholder">dd/mm/aaaa</span>
+            }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            <input type="date" aria-label="Fecha" [formField]="draftForm.date" />
+          </span>
         </label>
         <label class="field">
           Fecha límite <span class="optional">(opcional)</span>
-          <input
-            class="input"
-            type="date"
-            [class.invalid]="draftForm.dueDate().invalid()"
-            [formField]="draftForm.dueDate"
-          />
+          <span class="input date-field" [class.invalid]="draftForm.dueDate().invalid()">
+            @if (draftForm.dueDate().value(); as d) {
+              <span>{{ d | dmy }}</span>
+            } @else {
+              <span class="placeholder">dd/mm/aaaa</span>
+            }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            <input type="date" aria-label="Fecha límite" [formField]="draftForm.dueDate" />
+          </span>
         </label>
       </div>
       @if (draftForm.dueDate().invalid()) {

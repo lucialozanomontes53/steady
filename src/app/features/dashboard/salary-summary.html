@@ -1,6 +1,8 @@
 <section class="card hero" aria-labelledby="salary-label">
   <div class="head">
-    <p id="salary-label" class="section-title">Sueldo · {{ store.period() | monthLabel }}</p>
+    <p id="salary-label" class="section-title">
+      {{ store.extraIncomeCents() > 0 && !editing() ? 'Total' : 'Sueldo' }} · {{ store.period() | monthLabel }}
+    </p>
     @if (store.salaryDay()) {
       <span class="muted small range">
         {{ store.periodBounds().first | shortDate }} – {{ store.periodBounds().last | shortDate }}
@@ -54,8 +56,9 @@
       <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
     </form>
   } @else {
+    <!-- Con ingresos extra, el número grande es el total; al tocarlo se edita el sueldo. -->
     <button type="button" class="salary" (click)="startEdit()" aria-label="Editar sueldo">
-      <span class="amount">{{ store.salaryCents() | money }}</span>
+      <span class="amount">{{ store.incomeCents() | money }}</span>
       <svg
         width="16"
         height="16"
@@ -71,7 +74,8 @@
     </button>
     @if (store.extraIncomeCents() > 0) {
       <p class="extra muted small">
-        + <span class="amount">{{ store.extraIncomeCents() | money }}</span> de ingresos extra
+        <span class="amount total">{{ store.salaryCents() | money }}</span> de sueldo ·
+        <span class="amount plus">+{{ store.extraIncomeCents() | money }}</span> extra
       </p>
     }
   }
@@ -96,7 +100,6 @@
       <dd class="amount" [class.negative]="store.leisureRemainingCents() < 0">
         {{ store.leisureRemainingCents() | money }}
       </dd>
-      <dd class="muted small">de {{ store.leisureBudgetCents() | money }}</dd>
     </div>
   </dl>
 </section>

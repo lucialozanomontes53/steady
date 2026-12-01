@@ -127,8 +127,15 @@
 }
 
 .extra .amount {
-  color: var(--accent);
   font-weight: 600;
+}
+
+.extra .plus {
+  color: var(--accent);
+}
+
+.extra .total {
+  color: var(--text);
 }
 
 .payday {
