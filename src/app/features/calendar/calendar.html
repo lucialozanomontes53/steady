@@ -56,7 +56,6 @@
           @for (c of d.charges.slice(0, d.charges.length > 2 ? 1 : 2); track c.expense.id) {
             <span
               class="tag"
-              [style.--len]="tagLength(c.expense.name)"
               [class]="'c-' + c.expense.color"
               [class.paid]="isPaid(c)"
               aria-hidden="true"
