@@ -112,8 +112,14 @@
 }
 
 @media (max-width: 600px) {
+  /* En el móvil el calendario aprovecha casi todo el ancho: casillas más anchas. */
   .cal-card {
-    padding: 16px 10px;
+    padding: 12px 4px;
+  }
+
+  .cal-head,
+  .detail {
+    padding-inline: 8px;
   }
 
   .grid {

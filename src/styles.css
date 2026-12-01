@@ -116,6 +116,12 @@ a {
   box-shadow: var(--shadow);
 }
 
+@media (max-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+}
+
 .section-head {
   display: flex;
   align-items: baseline;
