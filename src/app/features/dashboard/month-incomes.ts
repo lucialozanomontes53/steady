@@ -198,8 +198,25 @@ interface IncomeDraft {
     .date-pick input {
       position: absolute;
       inset: 0;
+      display: block;
       width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
       opacity: 0;
+      font-size: 16px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .date-pick input::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
       cursor: pointer;
     }
     .check {
