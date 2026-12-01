@@ -430,7 +430,18 @@ export class FinanceStore {
   /** Día de cobro (1-31) o `null` para usar el mes natural. */
   setSalaryDay(day: number | null): void {
     const valid = day !== null && Number.isInteger(day) && day >= 1 && day <= 31;
-    this.patch({ salaryDay: valid ? day : null });
+    const salaryDay = valid ? day : null;
+    this.state.update((s) => {
+      // El mes abierto pasa a ser el que está en curso según el nuevo día de cobro si no
+      // hay meses cerrados (quien empieza a usar la app tras cobrar no debe cerrar un mes
+      // que nunca apuntó) o si había quedado en el futuro. Nunca se pisa un mes cerrado.
+      const current = periodOf(this.today(), salaryDay ?? 1);
+      const lastClosed = s.history.reduce((max, h) => (h.period > max ? h.period : max), '');
+      const adopt =
+        current > lastClosed && (!s.history.length || s.currentMonth.period > current);
+      const period = adopt ? current : s.currentMonth.period;
+      return { ...s, salaryDay, currentMonth: { ...s.currentMonth, period } };
+    });
   }
 
   /** Marca el día en que ha llegado el sueldo de este mes (`null` lo desmarca). */
