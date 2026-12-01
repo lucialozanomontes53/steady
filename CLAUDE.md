@@ -36,6 +36,7 @@ con cuenta atrás y recordatorios.
 | #10 | 2026-11-30 | Sección **Me deben** (`/me-deben`): dinero que otros deben, cobros totales o parciales, fecha límite, total pendiente en el Resumen. |
 | #12 | 2026-11-30 | Sección **Compras** (`/compras`): futuras compras con precio, enlace, prioridad y nota; "cabe en el ocio"; al comprar, opción de restarla del ocio. En móvil, navegación en barra inferior con iconos. |
 | #14 | 2026-11-30 | Barra inferior en iPhone: `viewport-fit=cover` y zonas seguras (barra de inicio e isla), fondo opaco, sección activa con pastilla. |
+| #16 | 2026-12-01 | **Pagos del mes** (check por cargo en el Resumen), **historial** (`/historial`), calendario con el nombre y color de cada cargo, color por gasto fijo y menos margen lateral en móvil. |
 
 ## Comandos
 
@@ -83,9 +84,10 @@ src/app/
       notification.service.ts       # Notificaciones nativas (clave `steady.notified`)
     utils/                          # date.utils, money, id, url (funciones puras)
   features/
-    dashboard/                      # Resumen: sueldo, cubos, próximos cargos, ocio, Nuevo mes
+    dashboard/                      # Resumen: sueldo, cubos, próximos cargos, pagos del mes, ocio, Nuevo mes
+    history/                        # /historial: meses cerrados (ahorro, ocio, cargos pagados)
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
-    calendar/                       # Cuadrícula mensual + lista de próximos cargos
+    calendar/                       # Cuadrícula mensual con etiquetas por cargo + próximos cargos
     debts/                          # /me-deben: lo que me deben, cobros parciales, cobradas
     purchases/                      # /compras: futuras compras, marcar comprada (opcional: restar del ocio)
     auth/                           # /entrar: Google o correo (entrar / crear cuenta)
@@ -93,21 +95,21 @@ src/app/
     legal/                          # /privacidad y /condiciones (responsable y contacto en legal.config.ts)
   shared/
     pipes/                          # money, monthLabel, shortDate
-    ui/                             # upcoming-list, alert-list, labels
+    ui/                             # upcoming-list, alert-list, labels, fade-overflow (desvanece texto que no cabe)
 ```
 
-Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/compras`, `/perfil`.
+Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/compras`, `/historial` (fuera de la barra; se entra desde «Meses anteriores» en el Resumen), `/perfil`.
 
 ## Modelo de datos (resumen)
 
 - Importes en **céntimos** (enteros). Fechas como texto local `YYYY-MM-DD`; meses como `YYYY-MM`.
 - `SteadyData` (con `schemaVersion: 1`): `salaryCents`, `fixedExpenses[]`, `savings`, `settings`, `currentMonth`, `history[]`, `receivables[]`, `purchases[]`.
-- `FixedExpense`: `name`, `amountCents`, `chargeDay` (1-31, se ajusta al último día en meses cortos), `periodicity` (`monthly` | `quarterly` | `yearly`), `anchorMonth` (mes de referencia para trimestral/anual), `active`, `reminderDays` (0/1/3/7 o `null` = por defecto).
+- `FixedExpense`: `name`, `amountCents`, `chargeDay` (1-31, se ajusta al último día en meses cortos), `periodicity` (`monthly` | `quarterly` | `yearly`), `anchorMonth` (mes de referencia para trimestral/anual), `active`, `reminderDays` (0/1/3/7 o `null` = por defecto), `color` (`ExpenseColor`, 9 opciones; por defecto `sand`).
 - `SavingsRule`: `mode` (`percent` | `amount`) y ambos valores guardados; se muestra la equivalencia del otro modo.
-- `MonthState`: `period`, `leisure[]` (gastos de ocio) y `paidCharges[]` (preparado, sin UI).
+- `MonthState`: `period`, `leisure[]` (gastos de ocio) y `paidCharges[]` (claves `${expenseId}@${fecha}` de los cargos del mes marcados como pagados; ver `chargeKey`).
 - `Receivable` (me deben): `person`, `concept`, `amountCents`, `date`, `dueDate` (o `null`) y `payments[]` (`amountCents`, `date`). Lo pendiente y si está saldada se calculan; no se reinicia con "Nuevo mes".
 - `PlannedPurchase` (compras): `name`, `priceCents`, `url` (solo http/https, o `null`), `note`, `priority` (`high` | `normal` | `low`), `addedOn`, `purchasedOn` (o `null`) y `leisureId` (gasto de ocio creado al comprarla, para deshacerlo).
-- `MonthSnapshot`: foto de un mes cerrado que guarda "Nuevo mes" en `history` (sin UI todavía).
+- `MonthSnapshot`: foto de un mes cerrado que guarda "Nuevo mes" en `history`, con `charges[]` (copia de cada cargo: nombre, importe, fecha y `paid`, para que el historial no cambie si luego se edita o borra el gasto). Meses cerrados antes de #16 traen `charges: []`.
 
 ## Decisiones clave
 
@@ -125,6 +127,11 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Me deben**: apunte aparte, lo cobrado no cambia sueldo ni ocio. En el Resumen solo aparece una línea si hay algo pendiente. Datos antiguos sin `receivables` se completan en `normalizeData` (cambio aditivo, `schemaVersion` sigue en 1).
 - **Compras**: lista aparte; no toca los cubos salvo que al marcarla como comprada se elija "Restar del ocio" (crea un gasto de ocio con su precio; "volver a la lista" lo quita). Orden: prioridad y luego antigüedad. No aparece en el Resumen.
 - **Navegación**: arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre (respeta `env(safe-area-inset-*)`; Lu usa iPhone, probar siempre pensando en Safari), y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
+- **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente. La barra avanza por nº de cargos (no por importe), igual que «X de Y pagados».
+- **Historial**: página aparte enlazada desde el Resumen, no en la barra (ya hay cinco secciones). Muestra el ahorro apartado total y cada mes desplegable.
+- **Calendario**: en cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); pagados en gris. Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
+- **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
+- **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - Confirmaciones en línea (sin `confirm()` ni popups).
 - **Textos legales**: privacidad y condiciones en español, cortos y fieles a lo que hace la app. Si cambia qué datos se guardan o los proveedores (Supabase, Vercel, Google), actualizar `/privacidad` y la fecha en `legal.config.ts`. El borrado de cuenta se pide por correo hasta que exista un botón.
 - Producción: `https://steady-vert-chi.vercel.app` (URLs de privacidad y condiciones registradas en Google Auth Platform → Branding).
@@ -138,11 +145,10 @@ Hecho:
 - [x] Google en Safari/iPhone y redes que bloquean supabase.co (PR #8, mergeado el 2026-11-30).
 - [x] Me deben (PR #10, mergeado el 2026-11-30): apuntar dinero que otros deben, cobros parciales, fecha límite.
 - [x] Futuras compras (PR #12, mergeado el 2026-11-30): lista con precio y enlace, cabe en el ocio, marcar comprada; navegación inferior en móvil.
+- [x] Marcar pagados + historial de meses (PR #16, mergeado el 2026-12-01), con calendario por nombres y color por gasto fijo.
 
 Siguiente (elegido por Lu):
-- [ ] Historial de meses (UI sobre `history`).
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
-- [ ] Marcar cargos como pagados (usa `currentMonth.paidCharges`).
 - [ ] Exportar / importar JSON (validar con `normalizeData`).
 - [ ] Cuenta: recuperar / cambiar contraseña y borrar cuenta.
 - [ ] (Propuesto) Apuntar también lo que debo yo, en la misma sección.
