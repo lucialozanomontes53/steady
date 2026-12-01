@@ -38,6 +38,7 @@ con cuenta atrás y recordatorios.
 | #14 | 2026-11-30 | Barra inferior en iPhone: `viewport-fit=cover` y zonas seguras (barra de inicio e isla), fondo opaco, sección activa con pastilla. |
 | #16 | 2026-12-01 | **Pagos del mes** (check por cargo en el Resumen), **historial** (`/historial`), calendario con el nombre y color de cada cargo, color por gasto fijo y menos margen lateral en móvil. |
 | #18 | 2026-12-01 | **Gastos del mes** (gastos puntuales con categoría y fecha, reparto por categoría, categoría en el historial) y tarjeta única **Cargos del mes** (fusiona próximos cargos y pagos del mes). |
+| #20 | 2026-12-01 | El calendario muestra también los **gastos puntuales** de cada día (color de su categoría; los meses cerrados, desde el historial). |
 
 ## Comandos
 
@@ -88,7 +89,7 @@ src/app/
     dashboard/                      # Resumen: sueldo, cubos, cargos del mes (check + cuenta atrás), gastos del mes, Nuevo mes
     history/                        # /historial: meses cerrados (ahorro, ocio, cargos pagados)
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
-    calendar/                       # Cuadrícula mensual con etiquetas por cargo + próximos cargos
+    calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual + próximos cargos
     debts/                          # /me-deben: lo que me deben, cobros parciales, cobradas
     purchases/                      # /compras: futuras compras, marcar comprada (opcional: restar del ocio)
     auth/                           # /entrar: Google o correo (entrar / crear cuenta)
@@ -132,7 +133,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Cargos del mes**: una sola tarjeta (Lu pidió fusionar «Próximos cargos» y «Pagos del mes»): check y cuenta atrás por cargo («Hace N días» si se pasó sin marcar) y «Después» con los cargos que caen el mes siguiente.
 - **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente. La barra avanza por nº de cargos (no por importe), igual que «X de Y pagados».
 - **Historial**: página aparte enlazada desde el Resumen, no en la barra (ya hay cinco secciones). Muestra el ahorro apartado total y cada mes desplegable.
-- **Calendario**: en cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); pagados en gris. Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
+- **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; en meses cerrados se leen del historial). En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); pagados en gris. Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - Confirmaciones en línea (sin `confirm()` ni popups).
@@ -150,6 +151,7 @@ Hecho:
 - [x] Futuras compras (PR #12, mergeado el 2026-11-30): lista con precio y enlace, cabe en el ocio, marcar comprada; navegación inferior en móvil.
 - [x] Marcar pagados + historial de meses (PR #16, mergeado el 2026-12-01), con calendario por nombres y color por gasto fijo.
 - [x] Gastos puntuales con categoría y tarjeta única de cargos (PR #18, mergeado el 2026-12-01).
+- [x] Gastos puntuales en el calendario (PR #20, mergeado el 2026-12-01).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
