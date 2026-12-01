@@ -128,13 +128,59 @@
   font-weight: 600;
 }
 
-.day-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.payday {
   flex: 1 1 100%;
+  margin: 4px 0 4px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
-.day-field .select {
-  flex: 1;
+.payday legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+/* Cuadrícula de días como la del calendario: 7 columnas, círculos discretos. */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 320px;
+}
+
+.day {
+  width: 36px;
+  height: 36px;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.day:hover {
+  background: var(--surface-2);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.day[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 8px 0 0;
 }

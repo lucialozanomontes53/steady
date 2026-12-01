@@ -15,8 +15,14 @@ export class SalarySummary {
   protected readonly store = inject(FinanceStore);
   protected readonly editing = signal(false);
   protected readonly draft = signal('');
-  /** Día de cobro en edición: '' = sin día (mes natural). */
-  protected readonly dayDraft = signal('');
+  /** Día de cobro en edición (1 = mes natural). */
+  protected readonly dayDraft = signal(1);
+  protected readonly paydayHint = computed(() => {
+    const d = this.dayDraft();
+    if (d === 1) return 'Tu mes va del 1 al último día.';
+    if (d >= 29) return `Tu mes va del ${d} al ${d - 1} (en meses cortos, desde el último día).`;
+    return `Tu mes va del ${d} al ${d - 1} del mes siguiente.`;
+  });
   protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
   protected readonly invalid = computed(() => parseEuroInput(this.draft()) === null);
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('salaryInput');
@@ -33,7 +39,7 @@ export class SalarySummary {
 
   protected startEdit(): void {
     this.draft.set(centsToInput(this.store.salaryCents()));
-    this.dayDraft.set(String(this.store.salaryDay() ?? ''));
+    this.dayDraft.set(this.store.salaryDay() ?? 1);
     this.editing.set(true);
     queueMicrotask(() => this.input()?.nativeElement.select());
   }
@@ -42,7 +48,7 @@ export class SalarySummary {
     const cents = parseEuroInput(this.draft());
     if (cents === null) return;
     this.store.setSalary(cents);
-    this.store.setSalaryDay(this.dayDraft() ? Number(this.dayDraft()) : null);
+    this.store.setSalaryDay(this.dayDraft() === 1 ? null : this.dayDraft());
     this.editing.set(false);
   }
 

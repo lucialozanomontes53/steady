@@ -21,23 +21,23 @@
         (input)="draft.set(salaryInput.value)"
         (keydown.escape)="cancel()"
       />
-      <label class="day-field">
-        <span class="muted small">Cobro</span>
-        <select
-          #dayInput
-          class="select"
-          aria-label="Día de cobro del sueldo"
-          [value]="dayDraft()"
-          (change)="dayDraft.set(dayInput.value)"
-        >
-          <option value="">Día 1 (mes natural)</option>
+      <fieldset class="payday">
+        <legend class="muted small">Día de cobro</legend>
+        <div class="days" role="radiogroup" aria-label="Día de cobro del sueldo">
           @for (d of days; track d) {
-            @if (d > 1) {
-              <option [value]="d">Día {{ d }}</option>
-            }
+            <button
+              type="button"
+              class="day"
+              role="radio"
+              [attr.aria-checked]="dayDraft() === d"
+              (click)="dayDraft.set(d)"
+            >
+              {{ d }}
+            </button>
           }
-        </select>
-      </label>
+        </div>
+        <p class="muted small hint">{{ paydayHint() }}</p>
+      </fieldset>
       <button type="submit" class="btn btn-primary" [disabled]="invalid()">Guardar</button>
       <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
     </form>
