@@ -39,6 +39,7 @@ con cuenta atrás y recordatorios.
 | #16 | 2026-12-01 | **Pagos del mes** (check por cargo en el Resumen), **historial** (`/historial`), calendario con el nombre y color de cada cargo, color por gasto fijo y menos margen lateral en móvil. |
 | #18 | 2026-12-01 | **Gastos del mes** (gastos puntuales con categoría y fecha, reparto por categoría, categoría en el historial) y tarjeta única **Cargos del mes** (fusiona próximos cargos y pagos del mes). |
 | #20 | 2026-12-01 | El calendario muestra también los **gastos puntuales** de cada día (color de su categoría; los meses cerrados, desde el historial). |
+| #22 | 2026-12-01 | **Día de cobro** (el mes va de cobro a cobro), tarjeta **Ingresos del mes** (sueldo cobrado con fecha + ingresos extra con origen, suman al ocio), ingresos en calendario e historial. |
 
 ## Comandos
 
@@ -86,7 +87,7 @@ src/app/
       notification.service.ts       # Notificaciones nativas (clave `steady.notified`)
     utils/                          # date.utils, money, id, url (funciones puras)
   features/
-    dashboard/                      # Resumen: sueldo, cubos, cargos del mes (check + cuenta atrás), gastos del mes, Nuevo mes
+    dashboard/                      # Resumen: sueldo y día de cobro, cubos, ingresos del mes, cargos del mes (check + cuenta atrás), gastos del mes, Nuevo mes
     history/                        # /historial: meses cerrados (ahorro, ocio, cargos pagados)
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
     calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual + próximos cargos
@@ -105,13 +106,13 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 ## Modelo de datos (resumen)
 
 - Importes en **céntimos** (enteros). Fechas como texto local `YYYY-MM-DD`; meses como `YYYY-MM`.
-- `SteadyData` (con `schemaVersion: 1`): `salaryCents`, `fixedExpenses[]`, `savings`, `settings`, `currentMonth`, `history[]`, `receivables[]`, `purchases[]`.
+- `SteadyData` (con `schemaVersion: 1`): `salaryCents`, `salaryDay` (1-31 o `null` = mes natural), `fixedExpenses[]`, `savings`, `settings`, `currentMonth`, `history[]`, `receivables[]`, `purchases[]`.
 - `FixedExpense`: `name`, `amountCents`, `chargeDay` (1-31, se ajusta al último día en meses cortos), `periodicity` (`monthly` | `quarterly` | `yearly`), `anchorMonth` (mes de referencia para trimestral/anual), `active`, `reminderDays` (0/1/3/7 o `null` = por defecto), `color` (`ExpenseColor`, 9 opciones; por defecto `sand`).
 - `SavingsRule`: `mode` (`percent` | `amount`) y ambos valores guardados; se muestra la equivalencia del otro modo.
-- `MonthState`: `period`, `leisure[]` (gastos puntuales del mes, `LeisureExpense` con `category`: `SpendCategory`, 8 opciones; sin categoría = `leisure`) y `paidCharges[]` (claves `${expenseId}@${fecha}` de los cargos del mes marcados como pagados; ver `chargeKey`).
+- `MonthState`: `period` (mes con el que se nombra el periodo de cobro), `salaryReceivedOn` (fecha en que llegó el sueldo o `null`), `incomes[]` (`ExtraIncome`: `source` = de dónde viene, `amountCents`, `date`), `leisure[]` (gastos puntuales del mes, `LeisureExpense` con `category`: `SpendCategory`, 8 opciones; sin categoría = `leisure`) y `paidCharges[]` (claves `${expenseId}@${fecha}` de los cargos del mes marcados como pagados; ver `chargeKey`).
 - `Receivable` (me deben): `person`, `concept`, `amountCents`, `date`, `dueDate` (o `null`) y `payments[]` (`amountCents`, `date`). Lo pendiente y si está saldada se calculan; no se reinicia con "Nuevo mes".
 - `PlannedPurchase` (compras): `name`, `priceCents`, `url` (solo http/https, o `null`), `note`, `priority` (`high` | `normal` | `low`), `addedOn`, `purchasedOn` (o `null`) y `leisureId` (gasto de ocio creado al comprarla, para deshacerlo).
-- `MonthSnapshot`: foto de un mes cerrado que guarda "Nuevo mes" en `history`, con `charges[]` (copia de cada cargo: nombre, importe, fecha y `paid`, para que el historial no cambie si luego se edita o borra el gasto). Meses cerrados antes de #16 traen `charges: []`.
+- `MonthSnapshot`: foto de un mes cerrado que guarda "Nuevo mes" en `history`, con `first`/`last` (rango del periodo), `salaryReceivedOn`, `incomes[]`, `extraIncomeCents` (todo `null`/vacío en meses cerrados antes de #22) y `charges[]` (copia de cada cargo: nombre, importe, fecha y `paid`, para que el historial no cambie si luego se edita o borra el gasto). Meses cerrados antes de #16 traen `charges: []`.
 
 ## Decisiones clave
 
@@ -122,7 +123,10 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Si la carga falla no se guarda nada** (banner con "Reintentar"), para no pisar datos buenos con los de por defecto.
 - **Migración**: en el primer acceso sin fila en la nube se suben los datos del navegador y luego se borran de él.
 - **Perfil**: el nombre se guarda en `user_metadata.display_name` (solo para mostrar, nunca para permisos); foto y nombre de Google se leen también de las identidades vinculadas.
-- **Nuevo mes**: guarda una foto en `history`, reinicia el ocio y mantiene plantilla, sueldo y ahorro. Si el mes natural cambia, el Resumen lo sugiere con un banner.
+- **Nuevo mes**: guarda una foto en `history`, reinicia gastos, ingresos extra y pagos, y mantiene plantilla, sueldo y ahorro. El Resumen lo sugiere con un banner al llegar el día de cobro y desde 3 días antes («¿Ya has cobrado?»). Cerrar antes de tiempo pasa al mes siguiente y marca el sueldo como cobrado ese día.
+- **Mes de cobro a cobro** (pedido por Lu: quien cobra a final de mes no cuadra con el cierre el día 1): `periodRange(period, payday)` va del día de cobro de ese mes al día anterior al cobro siguiente, y el periodo se llama como el mes en que se cobra (cobro el 20 dic → «diciembre» = 20 dic–19 ene). Días 29-31 se ajustan a meses cortos. Sin día de cobro = mes natural. Si el sueldo llegó hasta 10 días antes, el periodo empieza ese día. Los cargos del mes son los que caen en el rango (`chargesInRange`).
+- **Ingresos del mes**: tarjeta justo debajo del sueldo (Lu la quiere la primera). Check «Sueldo cobrado» con su fecha (editable con el selector nativo) e ingresos extra con origen (sugiere los ya usados). Los extra suman a lo que queda para el ocio; el % de ahorro se calcula solo sobre el sueldo.
+- **Día de cobro**: se elige al editar el sueldo, en la misma fila que el importe, con el selector de fecha nativo (calendario del iPhone) que cubre toda la fila; se usa el día de la fecha elegida. Lu rechazó el `<select>` y la cuadrícula de días.
 - **Recordatorios**: banners discretos dentro de la app (descartables) + notificaciones nativas opcionales con permiso explícito. Solo avisan con la app abierta (avisos con la app cerrada requerirían push + servidor).
 - **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
@@ -133,7 +137,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Cargos del mes**: una sola tarjeta (Lu pidió fusionar «Próximos cargos» y «Pagos del mes»): check y cuenta atrás por cargo («Hace N días» si se pasó sin marcar) y «Después» con los cargos que caen el mes siguiente.
 - **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente. La barra avanza por nº de cargos (no por importe), igual que «X de Y pagados».
 - **Historial**: página aparte enlazada desde el Resumen, no en la barra (ya hay cinco secciones). Muestra el ahorro apartado total y cada mes desplegable.
-- **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; en meses cerrados se leen del historial). En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); pagados en gris. Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
+- **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; se buscan por fecha en el mes abierto y en el historial, porque un mes de cobro cruza dos meses naturales). También los ingresos: sueldo (cobrado, o previsto solo con borde) e ingresos extra, en verde con «+». En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); pagados en gris. Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - Confirmaciones en línea (sin `confirm()` ni popups).
@@ -152,6 +156,7 @@ Hecho:
 - [x] Marcar pagados + historial de meses (PR #16, mergeado el 2026-12-01), con calendario por nombres y color por gasto fijo.
 - [x] Gastos puntuales con categoría y tarjeta única de cargos (PR #18, mergeado el 2026-12-01).
 - [x] Gastos puntuales en el calendario (PR #20, mergeado el 2026-12-01).
+- [x] Día de cobro e ingresos extra (PR #22, mergeado el 2026-12-01).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
