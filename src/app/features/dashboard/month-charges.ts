@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FinanceStore } from '../../core/state/finance.store';
-import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
+import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
 /**
@@ -9,13 +9,13 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
  */
 @Component({
   selector: 'app-month-charges',
-  imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe],
+  imports: [MoneyPipe, ShortDatePipe],
   template: `
     @if (store.monthCharges().length) {
       <section class="card" aria-labelledby="paid-title">
         <div class="section-head">
-          <h2 id="paid-title" class="section-title">Pagos de {{ store.period() | monthLabel }}</h2>
-          <span class="muted small">
+          <h2 id="paid-title" class="section-title">Pagos del mes</h2>
+          <span class="muted small nowrap">
             {{ store.paidChargesCount() }} de {{ store.monthCharges().length }} pagados
           </span>
         </div>
@@ -79,6 +79,10 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     }
   `,
   styles: `
+    .nowrap {
+      white-space: nowrap;
+    }
+
     /* Un tramo por cargo: se rellena al marcarlo, igual que el "X de Y pagados". */
     .progress {
       display: flex;
