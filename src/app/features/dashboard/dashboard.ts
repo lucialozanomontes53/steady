@@ -6,7 +6,6 @@ import { MonthLabelPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { peopleLabel } from '../../shared/ui/labels';
 import { AlertList } from '../../shared/ui/alert-list';
-import { UpcomingList } from '../../shared/ui/upcoming-list';
 import { MonthSpends } from './month-spends';
 import { MonthCharges } from './month-charges';
 import { SalarySummary } from './salary-summary';
@@ -18,7 +17,6 @@ import { SalarySummary } from './salary-summary';
     MoneyPipe,
     MonthLabelPipe,
     AlertList,
-    UpcomingList,
     MonthSpends,
     MonthCharges,
     SalarySummary,

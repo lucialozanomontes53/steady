@@ -171,9 +171,14 @@ export class FinanceStore {
   /** Cargos del mes abierto con su estado de pago, por fecha. */
   readonly monthCharges = computed<MonthCharge[]>(() => {
     const paid = this.paidKeys();
+    const today = this.today();
+    const defaultReminder = this.settings().defaultReminderDays;
     return this.chargesThisPeriod().map((c) => {
       const key = chargeKey(c.expense.id, c.date);
-      return { ...c, key, paid: paid.has(key) };
+      const isPaid = paid.has(key);
+      const daysLeft = diffDays(today, c.date);
+      const remind = !isPaid && daysLeft <= (c.expense.reminderDays ?? defaultReminder);
+      return { ...c, key, paid: isPaid, daysLeft, remind };
     });
   });
 
@@ -250,6 +255,12 @@ export class FinanceStore {
   });
 
   readonly nextCharge = computed(() => this.upcomingCharges()[0] ?? null);
+
+  /** Próximos cargos que ya caen después del mes abierto. */
+  readonly upcomingAfterPeriod = computed(() => {
+    const last = this.periodBounds().last;
+    return this.upcomingCharges().filter((c) => c.date > last);
+  });
 
   readonly reminders = computed(() => this.upcomingCharges().filter((c) => c.remind));
 

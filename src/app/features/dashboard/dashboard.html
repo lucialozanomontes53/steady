@@ -42,28 +42,6 @@
     </a>
   }
 
-  <section class="card" aria-labelledby="upcoming-title">
-    <div class="section-head">
-      <h2 id="upcoming-title" class="section-title">Próximos cargos</h2>
-      <a routerLink="/calendario" class="muted small">Ver calendario</a>
-    </div>
-
-    @if (store.nextCharge(); as next) {
-      <div class="next">
-        <div>
-          <p class="next-when">{{ next.countdown }}</p>
-          <p class="muted">{{ next.expense.name }}</p>
-        </div>
-        <p class="amount next-amount">{{ next.expense.amountCents | money }}</p>
-      </div>
-      <app-upcoming-list [charges]="store.upcomingCharges().slice(1)" [limit]="4" />
-    } @else {
-      <p class="empty">
-        Añade tus gastos fijos en <a routerLink="/plan">Plan</a> para ver aquí la cuenta atrás.
-      </p>
-    }
-  </section>
-
   <app-month-charges />
 
   <app-month-spends />

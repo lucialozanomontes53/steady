@@ -1,36 +1,43 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FinanceStore } from '../../core/state/finance.store';
+import { countdownLabel } from '../../core/utils/date.utils';
 import { ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { UpcomingList } from '../../shared/ui/upcoming-list';
 
 /**
- * Cargos fijos del mes abierto con un check para marcarlos como pagados.
- * Lo marcado se guarda por mes (`currentMonth.paidCharges`) y pasa al historial.
+ * Cargos fijos del mes abierto: cuenta atrás de los pendientes y un check para marcarlos
+ * como pagados (se guarda en `currentMonth.paidCharges` y pasa al historial). Debajo, los
+ * próximos cargos que ya caen en el mes siguiente.
  */
 @Component({
   selector: 'app-month-charges',
-  imports: [MoneyPipe, ShortDatePipe],
+  imports: [RouterLink, MoneyPipe, ShortDatePipe, UpcomingList],
   template: `
-    @if (store.monthCharges().length) {
-      <section class="card" aria-labelledby="paid-title">
-        <div class="section-head">
-          <h2 id="paid-title" class="section-title">Pagos del mes</h2>
+    <section class="card" aria-labelledby="charges-title">
+      <div class="section-head">
+        <h2 id="charges-title" class="section-title">Cargos del mes</h2>
+        <a routerLink="/calendario" class="muted small">Ver calendario</a>
+      </div>
+
+      @if (store.monthCharges().length) {
+        <div class="status">
           <span class="muted small nowrap">
             {{ store.paidChargesCount() }} de {{ store.monthCharges().length }} pagados
           </span>
-        </div>
-
-        <div
-          class="progress"
-          role="progressbar"
-          aria-label="Cargos pagados"
-          [attr.aria-valuenow]="store.paidChargesCount()"
-          aria-valuemin="0"
-          [attr.aria-valuemax]="store.monthCharges().length"
-        >
-          @for (c of store.monthCharges(); track c.key) {
-            <span [class.done]="c.paid"></span>
-          }
+          <div
+            class="progress"
+            role="progressbar"
+            aria-label="Cargos pagados"
+            [attr.aria-valuenow]="store.paidChargesCount()"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="store.monthCharges().length"
+          >
+            @for (c of store.monthCharges(); track c.key) {
+              <span [class.done]="c.paid"></span>
+            }
+          </div>
         </div>
 
         <ul class="list">
@@ -59,8 +66,18 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
               </button>
               <div class="grow">
                 <div class="ellipsis name">{{ c.expense.name }}</div>
-                <div class="muted small">
-                  {{ c.paid ? 'Pagado' : (c.date | shortDate) }}
+                <div class="muted small meta">
+                  @if (c.paid) {
+                    Pagado
+                  } @else {
+                    <span
+                      class="badge"
+                      [class.today]="c.daysLeft <= 0"
+                      [class.soon]="c.daysLeft > 0 && c.remind"
+                      >{{ when(c.daysLeft) }}</span
+                    >
+                    {{ c.date | shortDate }}
+                  }
                 </div>
               </div>
               <span class="amount">{{ c.expense.amountCents | money }}</span>
@@ -75,8 +92,19 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             Todo pagado este mes
           }
         </p>
-      </section>
-    }
+      } @else if (!store.upcomingCharges().length) {
+        <p class="empty">
+          Añade tus gastos fijos en <a routerLink="/plan">Plan</a> para ver aquí la cuenta atrás.
+        </p>
+      } @else {
+        <p class="empty">Este mes no tienes cargos.</p>
+      }
+
+      @if (store.upcomingAfterPeriod().length) {
+        <h3 class="section-title sub">Después</h3>
+        <app-upcoming-list [charges]="store.upcomingAfterPeriod()" [limit]="3" />
+      }
+    </section>
   `,
   styles: `
     .nowrap {
@@ -84,10 +112,17 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     }
 
     /* Un tramo por cargo: se rellena al marcarlo, igual que el "X de Y pagados". */
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
     .progress {
+      flex: 1;
       display: flex;
       gap: 4px;
-      margin-bottom: 4px;
     }
 
     .progress span {
@@ -140,6 +175,22 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
       color: var(--muted);
     }
 
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .meta .badge {
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
+
+    .sub {
+      margin-top: 20px;
+    }
+
     .foot {
       padding-top: 12px;
       border-top: 1px solid var(--border);
@@ -153,4 +204,11 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 })
 export class MonthCharges {
   protected readonly store = inject(FinanceStore);
+
+  /** "Hoy", "Mañana", "En 3 días" o, si la fecha ya pasó sin marcarlo, "Ayer" / "Hace 2 días". */
+  protected when(daysLeft: number): string {
+    if (daysLeft === -1) return 'Ayer';
+    if (daysLeft < -1) return `Hace ${-daysLeft} días`;
+    return countdownLabel(daysLeft);
+  }
 }
