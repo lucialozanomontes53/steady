@@ -41,9 +41,12 @@
   gap: 8px;
 }
 
+/* Sueldo y día de cobro en la misma fila. */
 .salary-input {
-  flex: 1 1 160px;
-  font-size: 1.4rem;
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .bar {
@@ -129,16 +132,15 @@
 }
 
 .payday {
-  flex: 1 1 100%;
-  min-width: 0;
+  flex: 0 0 auto;
+  display: flex;
 }
 
 .payday-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -149,8 +151,8 @@
 }
 
 .payday-value {
-  margin-left: auto;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .chevron {
@@ -191,5 +193,6 @@
 }
 
 .hint {
-  margin: 8px 0 0;
+  flex: 1 1 100%;
+  margin: -2px 0 4px;
 }
