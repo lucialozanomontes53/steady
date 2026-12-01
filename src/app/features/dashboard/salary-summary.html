@@ -1,5 +1,12 @@
 <section class="card hero" aria-labelledby="salary-label">
-  <p id="salary-label" class="section-title">Sueldo · {{ store.period() | monthLabel }}</p>
+  <div class="head">
+    <p id="salary-label" class="section-title">Sueldo · {{ store.period() | monthLabel }}</p>
+    @if (store.salaryDay()) {
+      <span class="muted small range">
+        {{ store.periodBounds().first | shortDate }} – {{ store.periodBounds().last | shortDate }}
+      </span>
+    }
+  </div>
 
   @if (editing()) {
     <form class="salary-edit" (submit)="$event.preventDefault(); save()">
@@ -14,6 +21,23 @@
         (input)="draft.set(salaryInput.value)"
         (keydown.escape)="cancel()"
       />
+      <label class="day-field">
+        <span class="muted small">Cobro</span>
+        <select
+          #dayInput
+          class="select"
+          aria-label="Día de cobro del sueldo"
+          [value]="dayDraft()"
+          (change)="dayDraft.set(dayInput.value)"
+        >
+          <option value="">Día 1 (mes natural)</option>
+          @for (d of days; track d) {
+            @if (d > 1) {
+              <option [value]="d">Día {{ d }}</option>
+            }
+          }
+        </select>
+      </label>
       <button type="submit" class="btn btn-primary" [disabled]="invalid()">Guardar</button>
       <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
     </form>
@@ -33,6 +57,11 @@
         <path d="M4 20h4L19 9l-4-4L4 16z" />
       </svg>
     </button>
+    @if (store.extraIncomeCents() > 0) {
+      <p class="extra muted small">
+        + <span class="amount">{{ store.extraIncomeCents() | money }}</span> de ingresos extra
+      </p>
+    }
   }
 
   <div class="bar" role="img" aria-label="Reparto del sueldo">

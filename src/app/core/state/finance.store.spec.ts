@@ -281,6 +281,65 @@ describe('FinanceStore', () => {
     });
   });
 
+  describe('día de cobro e ingresos', () => {
+    it('con día de cobro 28 el mes va del 28 al 27 y se nombra por el mes siguiente', () => {
+      store.setSalaryDay(28);
+      today.set('2026-11-28');
+      expect(store.todayPeriod()).toBe('2026-12');
+      // El mes abierto (noviembre) iba del 28 oct al 27 nov: ya toca cerrarlo.
+      expect(store.periodBounds()).toEqual({ first: '2026-10-28', last: '2026-11-27' });
+      expect(store.isPeriodStale()).toBe(true);
+
+      store.startNewMonth();
+      expect(store.period()).toBe('2026-12');
+      expect(store.periodBounds()).toEqual({ first: '2026-11-28', last: '2026-12-27' });
+      expect(store.history()[0]).toMatchObject({ first: '2026-10-28', last: '2026-11-27' });
+    });
+
+    it('los cargos del mes son los que caen entre cobro y cobro', () => {
+      store.setSalaryDay(28);
+      today.set('2026-12-01');
+      store.startNewMonth();
+      store.addFixedExpense({ ...base, name: 'Alquiler', amountCents: 80000, chargeDay: 1 });
+      store.addFixedExpense({ ...base, name: 'Gimnasio', amountCents: 3000, chargeDay: 28 });
+      expect(store.monthCharges().map((c) => c.date)).toEqual(['2026-11-28', '2026-12-01']);
+    });
+
+    it('cerrar antes de tiempo (cobro adelantado) pasa al mes siguiente', () => {
+      store.setSalaryDay(28);
+      today.set('2026-11-28');
+      store.startNewMonth(); // diciembre: 28 nov - 27 dic
+      today.set('2026-12-25');
+      expect(store.paydaySoon()).toBe(true);
+      store.startNewMonth();
+      expect(store.period()).toBe('2027-01');
+      expect(store.salaryReceivedOn()).toBe('2026-12-25');
+      expect(store.periodBounds().first).toBe('2026-12-25');
+    });
+
+    it('los ingresos extra suman a lo que queda para el ocio y van al historial', () => {
+      store.setSalary(200000);
+      store.setSavings({ mode: 'percent', percent: 10 });
+      const extra = store.addIncome(' Vinted ', 5000, '2026-11-20');
+      expect(store.extraIncomeCents()).toBe(5000);
+      expect(store.incomeCents()).toBe(205000);
+      expect(store.savingsCents()).toBe(20000); // el % se calcula sobre el sueldo
+      expect(store.leisureBudgetCents()).toBe(185000);
+      expect(store.knownIncomeSources()).toEqual(['Vinted']);
+
+      store.setSalaryReceived('2026-11-27');
+      today.set('2026-12-01');
+      store.startNewMonth();
+      expect(store.history()[0]).toMatchObject({
+        salaryReceivedOn: '2026-11-27',
+        extraIncomeCents: 5000,
+        incomes: [extra],
+      });
+      expect(store.incomes()).toEqual([]);
+      expect(store.salaryReceivedOn()).toBeNull();
+    });
+  });
+
   it('persiste los cambios en el repositorio', () => {
     store.setSalary(150000);
     TestBed.tick();

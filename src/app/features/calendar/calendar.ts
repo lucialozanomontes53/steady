@@ -14,6 +14,7 @@ import {
   makeIsoDate,
   monthKey,
   parseIsoDate,
+  paydayIn,
 } from '../../core/utils/date.utils';
 import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -21,13 +22,17 @@ import { FadeOverflow } from '../../shared/ui/fade-overflow';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from '../../shared/ui/labels';
 import { UpcomingList } from '../../shared/ui/upcoming-list';
 
-/** Lo que aparece en un día: un cargo fijo o un gasto puntual. */
+/** Lo que aparece en un día: un ingreso, un cargo fijo o un gasto puntual. */
 interface DayEntry {
   id: string;
   name: string;
   amountCents: number;
   color: ExpenseColor;
   paid: boolean;
+  /** Sueldo o ingreso extra (se pinta en verde con "+"). */
+  income: boolean;
+  /** Sueldo previsto que aún no se ha marcado como cobrado. */
+  expected: boolean;
   /** Solo en los gastos puntuales. */
   category: SpendCategory | null;
 }
@@ -69,12 +74,66 @@ export class Calendar {
     this.charges().reduce((sum, c) => sum + c.expense.amountCents, 0),
   );
 
-  /** Gastos puntuales del mes visible: los del mes abierto o los guardados en el historial. */
+  /**
+   * Gastos puntuales del mes visible. Un mes de Steady va de cobro a cobro, así que se
+   * buscan por fecha en el mes abierto y en todos los cerrados.
+   */
   protected readonly spends = computed<LeisureExpense[]>(() => {
     const key = this.viewKey();
-    if (key === this.store.period()) return this.store.leisure();
-    return this.store.history().find((h) => h.period === key)?.leisure ?? [];
+    return [...this.store.history().flatMap((h) => h.leisure), ...this.store.leisure()]
+      .filter((l) => l.date.startsWith(key))
+      .sort((a, b) => b.date.localeCompare(a.date));
   });
+
+  /** Sueldos (cobrados o previstos) e ingresos extra del mes visible. */
+  protected readonly incomes = computed<{ date: IsoDate; entry: DayEntry }[]>(() => {
+    const key = this.viewKey();
+    const { year, month } = this.view();
+    const entries: { date: IsoDate; entry: DayEntry }[] = [];
+    const income = (id: string, name: string, cents: number, date: IsoDate, expected = false) => {
+      if (!date.startsWith(key)) return;
+      entries.push({
+        date,
+        entry: {
+          id,
+          name,
+          amountCents: cents,
+          color: 'green',
+          paid: false,
+          income: true,
+          expected,
+          category: null,
+        },
+      });
+    };
+    for (const h of this.store.history()) {
+      if (h.salaryReceivedOn) income(`salary@${h.period}`, 'Sueldo', h.salaryCents, h.salaryReceivedOn);
+      for (const i of h.incomes) income(i.id, i.source, i.amountCents, i.date);
+    }
+    const received = this.store.salaryReceivedOn();
+    if (received) {
+      income('salary@open', 'Sueldo', this.store.salaryCents(), received);
+    } else if (this.store.expectedSalaryDate()) {
+      income('salary@open', 'Sueldo', this.store.salaryCents(), this.store.expectedSalaryDate()!, true);
+    }
+    // Meses que aún no han llegado: el sueldo previsto en su día de cobro.
+    if (this.store.salaryDay()) {
+      const date = paydayIn(this.store.payday(), year, month);
+      if (date > this.store.periodBounds().last) {
+        income(`salary@${date}`, 'Sueldo', this.store.salaryCents(), date, true);
+      }
+    }
+    for (const i of this.store.incomes()) {
+      income(i.id, i.source, i.amountCents, i.date);
+    }
+    return entries;
+  });
+
+  protected readonly incomesTotal = computed(() =>
+    this.incomes()
+      .filter(({ entry }) => !entry.expected)
+      .reduce((sum, { entry }) => sum + entry.amountCents, 0),
+  );
 
   protected readonly spendsTotal = computed(() =>
     this.spends().reduce((sum, l) => sum + l.amountCents, 0),
@@ -95,7 +154,8 @@ export class Calendar {
     const byDate = new Map<IsoDate, DayEntry[]>();
     const push = (date: IsoDate, entry: DayEntry) =>
       byDate.set(date, [...(byDate.get(date) ?? []), entry]);
-    // Primero los cargos fijos y después los gastos puntuales del día.
+    // Primero los ingresos, luego los cargos fijos y después los gastos puntuales del día.
+    for (const { date, entry } of this.incomes()) push(date, entry);
     for (const c of this.charges()) {
       push(c.date, {
         id: chargeKey(c.expense.id, c.date),
@@ -103,6 +163,8 @@ export class Calendar {
         amountCents: c.expense.amountCents,
         color: c.expense.color,
         paid: paid.has(chargeKey(c.expense.id, c.date)),
+        income: false,
+        expected: false,
         category: null,
       });
     }
@@ -113,6 +175,8 @@ export class Calendar {
         amountCents: l.amountCents,
         color: CATEGORY_COLORS[l.category],
         paid: false,
+        income: false,
+        expected: false,
         category: l.category,
       });
     }
@@ -123,7 +187,7 @@ export class Calendar {
         date,
         day: i + 1,
         entries,
-        totalCents: entries.reduce((s, e) => s + e.amountCents, 0),
+        totalCents: entries.reduce((s, e) => s + (e.income ? 0 : e.amountCents), 0),
         isToday: date === today,
         isPast: date < today,
       };
@@ -143,20 +207,30 @@ export class Calendar {
     () => this.days().find((d) => d.date === this.selected()) ?? null,
   );
 
-  /** Claves de los cargos pagados (solo existen para el mes abierto en el Resumen). */
+  /** Claves de los cargos pagados: los del mes abierto y los de los meses cerrados. */
   private readonly paidKeys = computed(
     () =>
-      new Set(
-        this.store
+      new Set([
+        ...this.store
           .monthCharges()
           .filter((c) => c.paid)
           .map((c) => c.key),
-      ),
+        ...this.store
+          .history()
+          .flatMap((h) => h.charges.filter((c) => c.paid).map((c) => chargeKey(c.expenseId, c.date))),
+      ]),
   );
 
   /** "Netflix (pagado), Cena" para lectores de pantalla. */
   protected names(d: DayCell): string {
-    return d.entries.map((e) => e.name + (e.paid ? ' (pagado)' : '')).join(', ');
+    return d.entries
+      .map(
+        (e) =>
+          (e.income ? 'Ingreso ' : '') +
+          e.name +
+          (e.paid ? ' (pagado)' : e.expected ? ' (previsto)' : ''),
+      )
+      .join(', ');
   }
 
   protected move(delta: number): void {

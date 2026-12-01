@@ -2,10 +2,18 @@
   @if (store.isPeriodStale()) {
     <div class="card stale">
       <p class="grow">
-        Ya estamos en <strong>{{ monthKeyOf(store.today()) | monthLabel }}</strong>. Cierra
+        Ya estamos en <strong>{{ store.todayPeriod() | monthLabel }}</strong>. Cierra
         {{ store.period() | monthLabel }} para empezar los gastos de cero.
       </p>
       <button type="button" class="btn btn-primary" (click)="newMonth()">Nuevo mes</button>
+    </div>
+  } @else if (store.paydaySoon()) {
+    <div class="card stale">
+      <p class="grow">
+        ¿Ya has cobrado? Cierra {{ store.period() | monthLabel }} y empieza
+        <strong>{{ nextPeriod(store.period()) | monthLabel }}</strong>.
+      </p>
+      <button type="button" class="btn" (click)="newMonth()">Nuevo mes</button>
     </div>
   }
 
@@ -45,6 +53,8 @@
   <app-month-charges />
 
   <app-month-spends />
+
+  <app-month-incomes />
 
   <div class="new-month">
     @if (confirmingNewMonth()) {

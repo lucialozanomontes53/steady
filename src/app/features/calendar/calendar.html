@@ -21,6 +21,9 @@
           @if (spendsTotal() > 0) {
             · {{ spendsTotal() | money }} en gastos
           }
+          @if (incomesTotal() > 0) {
+            · <span class="income">+{{ incomesTotal() | money }}</span>
+          }
         </span>
       </button>
       <button type="button" class="icon-btn" (click)="move(1)" aria-label="Mes siguiente">
@@ -59,8 +62,16 @@
         >
           <span class="num">{{ d.day }}</span>
           @for (e of d.entries.slice(0, d.entries.length > 2 ? 1 : 2); track e.id) {
-            <span class="tag" [class]="'c-' + e.color" [class.paid]="e.paid" aria-hidden="true"
-              ><span class="tag-text" appFadeOverflow>{{ e.name }}</span></span
+            <span
+              class="tag"
+              [class]="'c-' + e.color"
+              [class.paid]="e.paid"
+              [class.income]="e.income"
+              [class.expected]="e.expected"
+              aria-hidden="true"
+              ><span class="tag-text" appFadeOverflow
+                >{{ e.income ? '+' : '' }}{{ e.name }}</span
+              ></span
             >
           }
           @if (d.entries.length > 2) {
@@ -78,15 +89,26 @@
             @for (e of cell.entries; track e.id) {
               <li>
                 <span class="grow ellipsis">
-                  <span class="color-dot" [class]="'c-' + e.color" aria-hidden="true"></span>
+                  <span
+                    class="color-dot"
+                    [class]="'c-' + e.color"
+                    [class.income]="e.income"
+                    aria-hidden="true"
+                  ></span>
                   {{ e.name }}
                 </span>
-                @if (e.category) {
+                @if (e.income) {
+                  <span class="badge" [class.soon]="!e.expected">{{
+                    e.expected ? 'Previsto' : 'Ingreso'
+                  }}</span>
+                } @else if (e.category) {
                   <span class="cat" [class]="'c-' + e.color">{{ categoryLabels[e.category] }}</span>
                 } @else if (e.paid) {
                   <span class="badge soon">Pagado</span>
                 }
-                <span class="amount">{{ e.amountCents | money }}</span>
+                <span class="amount" [class.income]="e.income"
+                  >{{ e.income ? '+' : '' }}{{ e.amountCents | money }}</span
+                >
               </li>
             }
           </ul>

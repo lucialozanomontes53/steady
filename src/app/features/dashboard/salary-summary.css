@@ -106,3 +106,35 @@
     font-size: 1rem;
   }
 }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.head .section-title {
+  margin: 0;
+}
+
+.extra {
+  margin: -10px 0 0;
+}
+
+.extra .amount {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.day-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+
+.day-field .select {
+  flex: 1;
+}

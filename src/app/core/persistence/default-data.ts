@@ -14,10 +14,17 @@ export function createDefaultData(today: string): SteadyData {
   return {
     schemaVersion: SCHEMA_VERSION,
     salaryCents: 0,
+    salaryDay: null,
     fixedExpenses: [],
     savings: { mode: 'percent', percent: 10, amountCents: 0 },
     settings: { defaultReminderDays: 3, notificationsEnabled: false },
-    currentMonth: { period: monthKeyOf(today), leisure: [], paidCharges: [] },
+    currentMonth: {
+      period: monthKeyOf(today),
+      salaryReceivedOn: null,
+      incomes: [],
+      leisure: [],
+      paidCharges: [],
+    },
     history: [],
     receivables: [],
     purchases: [],
@@ -32,6 +39,10 @@ function normalizeSpends(list: unknown): LeisureExpense[] {
         category: SPEND_CATEGORIES.includes(l.category) ? l.category : DEFAULT_SPEND_CATEGORY,
       }))
     : [];
+}
+
+function validDay(day: unknown): number | null {
+  return typeof day === 'number' && Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
 }
 
 /**
@@ -52,11 +63,14 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
     currentMonth: {
       ...defaults.currentMonth,
       ...data.currentMonth,
+      salaryReceivedOn: data.currentMonth?.salaryReceivedOn ?? null,
+      incomes: Array.isArray(data.currentMonth?.incomes) ? data.currentMonth.incomes : [],
       leisure: normalizeSpends(data.currentMonth?.leisure),
       paidCharges: Array.isArray(data.currentMonth?.paidCharges)
         ? data.currentMonth.paidCharges
         : [],
     },
+    salaryDay: validDay(data.salaryDay),
     fixedExpenses: Array.isArray(data.fixedExpenses)
       ? data.fixedExpenses.map((e) => ({
           ...e,
@@ -68,6 +82,11 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
           ...h,
           leisure: normalizeSpends(h.leisure),
           charges: Array.isArray(h.charges) ? h.charges : [],
+          first: h.first ?? null,
+          last: h.last ?? null,
+          salaryReceivedOn: h.salaryReceivedOn ?? null,
+          incomes: Array.isArray(h.incomes) ? h.incomes : [],
+          extraIncomeCents: h.extraIncomeCents ?? 0,
         }))
       : [],
     // Añadido después de la v1 del esquema: los datos antiguos no lo traen.
