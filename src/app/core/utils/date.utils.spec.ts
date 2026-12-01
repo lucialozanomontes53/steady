@@ -91,17 +91,17 @@ describe('periodos de cobro', () => {
     expect(periodOf('2026-02-15', 1)).toBe('2026-02');
   });
 
-  it('con día 5 el periodo se nombra por el mes en que empieza', () => {
+  it('el periodo se nombra por el mes en que se cobra', () => {
     expect(periodRange('2026-12', 5)).toEqual({ first: '2026-12-05', last: '2027-01-04' });
-    expect(periodOf('2027-01-04', 5)).toBe('2026-12');
-    expect(periodOf('2027-01-05', 5)).toBe('2027-01');
+    expect(periodRange('2026-12', 20)).toEqual({ first: '2026-12-20', last: '2027-01-19' });
+    expect(periodOf('2027-01-19', 20)).toBe('2026-12');
+    expect(periodOf('2027-01-20', 20)).toBe('2027-01');
   });
 
-  it('con día 28 o 31 se nombra por el mes siguiente y se ajusta a meses cortos', () => {
-    expect(periodRange('2026-12', 28)).toEqual({ first: '2026-11-28', last: '2026-12-27' });
-    expect(periodRange('2026-03', 31)).toEqual({ first: '2026-02-28', last: '2026-03-30' });
-    expect(periodOf('2026-02-28', 31)).toBe('2026-03');
-    expect(periodOf('2026-02-27', 31)).toBe('2026-02');
+  it('con día 31 se ajusta a los meses cortos', () => {
+    expect(periodRange('2026-02', 31)).toEqual({ first: '2026-02-28', last: '2026-03-30' });
+    expect(periodOf('2026-02-28', 31)).toBe('2026-02');
+    expect(periodOf('2026-02-27', 31)).toBe('2026-01');
   });
 
   it('cargos en un rango que cruza dos meses', () => {
