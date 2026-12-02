@@ -45,6 +45,7 @@ con cuenta atrás y recordatorios.
 | #28 | 2026-12-01 | **Logo** (pulso que se calma, azul) como favicon, icono de iPhone y en la cabecera; **paleta azul, blanca y negra**; campo de fecha que ya no se desborda; cargos pagados con su color en el calendario. |
 | #30 | 2026-12-01 | **Deslizar para borrar**: en todas las listas, deslizar la fila a la izquierda muestra la papelera (sustituye las X y las confirmaciones «Eliminar / No»). |
 | #32 | 2026-12-02 | Sin **barras de scroll** visibles en toda la app (se sigue desplazando igual). |
+| #34 | 2026-12-02 | **Estadísticas** (`/estadisticas`: Mes, Año y Previsión de ahorro con simulación «¿y si ahorras más?») y botón **«Más»** en la navegación con menú flotante (Estadísticas, Compras, Me deben). |
 
 ## Comandos
 
@@ -90,7 +91,7 @@ src/app/
       clock.service.ts              # signal `today`, se refresca a medianoche y al volver a la pestaña
       theme.service.ts              # Tema sistema/claro/oscuro (clave `steady.theme`)
       notification.service.ts       # Notificaciones nativas (clave `steady.notified`)
-    utils/                          # date.utils, money, id, url (funciones puras)
+    utils/                          # date.utils, money, id, url, stats.utils (estadísticas y previsión; funciones puras)
   features/
     dashboard/                      # Resumen: sueldo y día de cobro, cubos, ingresos del mes, cargos del mes (check + cuenta atrás), gastos del mes, Nuevo mes
     history/                        # /historial: meses cerrados (ahorro, ocio, cargos pagados)
@@ -98,6 +99,7 @@ src/app/
     calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual + próximos cargos
     debts/                          # /me-deben: lo que me deben, cobros parciales, cobradas
     purchases/                      # /compras: futuras compras, marcar comprada (opcional: restar del ocio)
+    stats/                          # /estadisticas: Mes, Año y Previsión (gráficas propias en CSS)
     auth/                           # /entrar: Google o correo (entrar / crear cuenta)
     profile/                        # /perfil: foto, nombre, cuenta, tema, cerrar sesión
     legal/                          # /privacidad y /condiciones (responsable y contacto en legal.config.ts)
@@ -106,7 +108,7 @@ src/app/
     ui/                             # upcoming-list, alert-list, labels, fade-overflow (desvanece texto que no cabe), swipe-row (deslizar para borrar)
 ```
 
-Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/compras`, `/historial` (fuera de la barra; se entra desde «Meses anteriores» en el Resumen), `/perfil`.
+Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas, con o sin sesión) y, protegidas con `authGuard`, `/` Resumen, `/plan`, `/calendario`, `/me-deben`, `/compras`, `/estadisticas` (`?vista=mes|ano|prevision`), `/historial` (fuera de la barra; se entra desde «Meses anteriores» en el Resumen), `/perfil`.
 
 ## Modelo de datos (resumen)
 
@@ -141,10 +143,11 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
 - **Me deben**: apunte aparte, lo cobrado no cambia sueldo ni ocio. En el Resumen solo aparece una línea si hay algo pendiente. Datos antiguos sin `receivables` se completan en `normalizeData` (cambio aditivo, `schemaVersion` sigue en 1).
 - **Compras**: lista aparte; no toca los cubos salvo que al marcarla como comprada se elija "Restar del ocio" (crea un gasto de ocio con su precio; "volver a la lista" lo quita). Orden: prioridad y luego antigüedad. No aparece en el Resumen.
-- **Navegación**: arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre (respeta `env(safe-area-inset-*)`; Lu usa iPhone, probar siempre pensando en Safari), y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
+- **Navegación**: Resumen, Plan, Calendario y **«Más»** (idea de Lu, para menos ruido): «Más» abre un menú flotante con Estadísticas, Compras y Me deben (en móvil, abajo a la izquierda encima de la barra; en escritorio, desplegable bajo el botón; se cierra al elegir, tocando fuera o con Escape; «Más» se marca activo en esas secciones). Arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre (respeta `env(safe-area-inset-*)`; Lu usa iPhone, probar siempre pensando en Safari), y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
 - **Gastos del mes** (antes «Ocio del mes»): cualquier gasto no fijo, con categoría (Ocio, Comida, Casa, Transporte, Salud, Regalos, Compras, Otros; color fijo por categoría en `labels.ts`) y fecha dentro del mes abierto. Se restan del ocio; el cubo sigue llamándose «Ocio restante» (Lu no quiere «Disponible»). Se guardan en `currentMonth.leisure` por compatibilidad. Las compras restadas del ocio entran como «Compras».
 - **Cargos del mes**: una sola tarjeta (Lu pidió fusionar «Próximos cargos» y «Pagos del mes»): check y cuenta atrás por cargo («Hace N días» si se pasó sin marcar) y «Después» con los cargos que caen el mes siguiente.
 - **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente. La barra avanza por nº de cargos (no por importe), igual que «X de Y pagados».
+- **Estadísticas**: «ahorro» = ingresos − fijos − gastos del mes (lo apartado + lo que sobró del ocio). El ritmo de la previsión es la media de los últimos 6 meses cerrados (sin meses cerrados, el plan de ahorro). Previsión a 12 meses desde el mes abierto y a fin de año (lo cerrado ese año + meses que quedan al ritmo). Gráficas en CSS con los colores de los cubos; el mes en curso, rayado. Cifras grandes sin céntimos (`money: 'round'`).
 - **Historial**: página aparte enlazada desde el Resumen, no en la barra (ya hay cinco secciones). Muestra el ahorro apartado total y cada mes desplegable.
 - **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; se buscan por fecha en el mes abierto y en el historial, porque un mes de cobro cruza dos meses naturales). También los ingresos: sueldo el día de cobro (previsto, solo con borde, hasta que llega) e ingresos extra, en el color de acento con «+». En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); los pagados conservan su color y no llevan marca (Lu no quiere gris ni ✓); el detalle del día dice «Pagado». Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas.
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
@@ -173,6 +176,7 @@ Hecho:
 - [x] Logo y paleta azul, blanca y negra (PR #28, mergeado el 2026-12-01).
 - [x] Deslizar para borrar (PR #30, mergeado el 2026-12-01).
 - [x] Sin barras de scroll (PR #32, mergeado el 2026-12-02).
+- [x] Estadísticas, previsión de ahorro y menú «Más» (PR #34, mergeado el 2026-12-02).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
