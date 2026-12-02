@@ -83,6 +83,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Sin barras de scroll visibles (pedido por Lu): se sigue desplazando con el dedo,
+   la rueda, el trackpad y el teclado; solo se oculta la barra. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 h1,
 h2,
 h3,
