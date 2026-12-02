@@ -56,6 +56,48 @@
 
   <app-month-spends />
 
+  <!-- Acceso a Estadísticas (no cabe en la barra): ritmo de ahorro en una línea. -->
+  <a routerLink="/estadisticas" class="card stats-link">
+    <svg
+      class="stats-icon"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M5 20V13M10 20V8M15 20v-5M20 20V4" />
+    </svg>
+    <span class="grow">
+      <span class="section-title">Estadísticas</span>
+      <span class="muted small stats-meta">
+        @if (store.savingsRhythm().monthlyCents > 0) {
+          A este ritmo,
+          <span class="amount">{{ store.savingsRhythm().monthlyCents * 12 | money: 'round' }}</span>
+          en 12 meses
+        } @else {
+          Mes a mes, por año y previsión de ahorro
+        }
+      </span>
+    </span>
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+      class="muted"
+    >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  </a>
+
   <div class="new-month">
     @if (confirmingNewMonth()) {
       <span class="muted small">

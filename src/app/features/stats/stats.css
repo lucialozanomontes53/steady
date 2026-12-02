@@ -1,0 +1,487 @@
+/* Colores de las gráficas: los mismos que los cubos del Resumen. */
+:host {
+  --s-fixed: var(--fixed);
+  --s-spent: var(--leisure);
+  --s-saved: var(--savings);
+}
+
+.head {
+  display: grid;
+  gap: 4px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  text-decoration: none;
+  margin-left: -4px;
+}
+
+.back:hover {
+  color: var(--text);
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.views {
+  display: flex;
+}
+
+.views button {
+  flex: 1;
+}
+
+.cap {
+  display: inline-block;
+}
+
+.cap::first-letter {
+  text-transform: uppercase;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.block {
+  display: block;
+}
+
+/* ---------- Selector de mes / año ---------- */
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px -6px 12px;
+}
+
+.stepper-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: transparent;
+}
+
+/* ---------- Número principal ---------- */
+
+.hero {
+  display: grid;
+  gap: 2px;
+}
+
+.hero-amount {
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.plus {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0;
+}
+
+/* ---------- Barra de reparto del mes ---------- */
+
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 18px 0 6px;
+}
+
+.split-bar .seg {
+  min-width: 3px;
+  border-radius: 3px;
+}
+
+.seg.fixed {
+  background: var(--s-fixed);
+}
+
+.seg.spent {
+  background: var(--s-spent);
+}
+
+.seg.saved {
+  background: var(--s-saved);
+}
+
+.seg.leftover {
+  background: color-mix(in srgb, var(--s-saved) 40%, transparent);
+}
+
+.seg.extra {
+  background: color-mix(in srgb, var(--s-saved) 35%, transparent);
+}
+
+/* ---------- Filas con importe y variación ---------- */
+
+.rows {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.rows dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.rows dd {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+
+.delta {
+  min-width: 56px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.foot {
+  margin-top: 14px;
+  font-size: 0.78rem;
+}
+
+.key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.key.fixed {
+  background: var(--s-fixed);
+}
+
+.key.spent {
+  background: var(--s-spent);
+}
+
+.key.saved {
+  background: var(--s-saved);
+}
+
+.key.leftover {
+  background: color-mix(in srgb, var(--s-saved) 40%, transparent);
+}
+
+/* ---------- Barras por categoría ---------- */
+
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: 88px minmax(30px, 1fr) minmax(76px, auto);
+  align-items: center;
+  gap: 12px;
+}
+
+.bars.compare li {
+  grid-template-columns: 88px minmax(30px, 1fr) minmax(76px, auto) 48px;
+}
+
+.bar-label {
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-track {
+  height: 8px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--c);
+}
+
+.bars .amount {
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.bars .delta {
+  min-width: 0;
+}
+
+/* ---------- Columnas (mes a mes y previsión) ---------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  height: 168px;
+  margin-top: 20px;
+}
+
+.column {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button.column:not(:disabled) {
+  cursor: pointer;
+}
+
+button.column:disabled {
+  cursor: default;
+}
+
+.stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 0;
+}
+
+.stack .seg {
+  width: 100%;
+  max-width: 22px;
+  margin: 0 auto;
+  min-height: 2px;
+  border-radius: 2px;
+}
+
+.stack .seg:first-child {
+  border-radius: 4px 4px 2px 2px;
+}
+
+.stack .seg.none {
+  height: 2px;
+  background: var(--border);
+}
+
+/* Mes en curso: rayado suave (sus números aún cambian). */
+.column.open .seg:not(.none) {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--surface) 22%, transparent) 4px 6px
+  );
+}
+
+/* Columna tocada: marca bajo la inicial. */
+.column.picked .axis::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: var(--text);
+}
+
+.axis {
+  position: relative;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1;
+}
+
+.column.picked .axis {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.forecast {
+  height: 200px;
+  margin-top: 8px;
+  margin-bottom: 14px;
+}
+
+.forecast .stack {
+  padding-top: 22px;
+}
+
+.year-start::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -2px;
+  height: 26px;
+  border-left: 1px dashed var(--border);
+}
+
+.year-tag {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.col-value {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.picked-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-link {
+  justify-self: center;
+}
+
+/* ---------- Simulación ---------- */
+
+.simulate {
+  padding: 0;
+}
+
+.disclosure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.chevron {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+
+.is-open .chevron {
+  transform: rotate(180deg);
+}
+
+.simulate-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 18px;
+}
+
+.simulate-body .segmented {
+  display: flex;
+}
+
+.simulate-body .segmented button {
+  flex: 1;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.note {
+  text-align: center;
+  font-size: 0.8rem;
+  padding: 0 12px;
+}
+
+@media (max-width: 600px) {
+  .hero-amount {
+    font-size: 2rem;
+  }
+
+  .columns {
+    gap: 4px;
+  }
+
+  .disclosure {
+    padding: 14px 16px;
+  }
+
+  .simulate-body {
+    padding: 0 16px 16px;
+  }
+}
