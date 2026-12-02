@@ -1,0 +1,562 @@
+<div class="page">
+  <div class="head">
+    <a routerLink="/" class="back muted small">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+      Resumen
+    </a>
+    <h1>Estadísticas</h1>
+  </div>
+
+  <div class="segmented views" role="group" aria-label="Qué ver">
+    <button type="button" [attr.aria-pressed]="view() === 'mes'" (click)="view.set('mes')">
+      Mes
+    </button>
+    <button type="button" [attr.aria-pressed]="view() === 'ano'" (click)="view.set('ano')">
+      Año
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="view() === 'prevision'"
+      (click)="view.set('prevision')"
+    >
+      Previsión
+    </button>
+  </div>
+
+  @switch (view()) {
+    <!-- ================================================================ Mes -->
+    @case ('mes') {
+      @let m = month();
+      <section class="card" aria-labelledby="month-title">
+        <div class="stepper">
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Mes anterior"
+            [disabled]="!hasPrevMonth()"
+            (click)="stepMonth(-1)"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <h2 id="month-title" class="stepper-label">
+            <span class="cap">{{ m.period | monthLabel }}</span>
+            @if (m.open) {
+              <span class="badge">en curso</span>
+            }
+          </h2>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Mes siguiente"
+            [disabled]="!hasNextMonth()"
+            (click)="stepMonth(1)"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="hero">
+          <p class="section-title">{{ m.open ? 'Ahorro si no gastas más' : 'Ahorrado' }}</p>
+          <p class="hero-amount" [class.negative]="m.savedCents < 0">
+            {{ m.savedCents | money: 'round' }}
+          </p>
+          <p class="muted small">
+            @if (monthRate() !== null) {
+              {{ monthRate() }} % de lo que entró
+            }
+            @if (monthDeltas(); as d) {
+              · {{ deltaText(d.saved) }} que en {{ prevShort() }}
+            }
+          </p>
+        </div>
+
+        @if (m.incomeCents > 0) {
+          <div class="split-bar" aria-hidden="true">
+            @if (split().fixed) {
+              <span class="seg fixed" [style.flex-grow]="split().fixed"></span>
+            }
+            @if (split().spent) {
+              <span class="seg spent" [style.flex-grow]="split().spent"></span>
+            }
+            @if (split().setAside) {
+              <span class="seg saved" [style.flex-grow]="split().setAside"></span>
+            }
+            @if (split().leftover) {
+              <span class="seg leftover" [style.flex-grow]="split().leftover"></span>
+            }
+          </div>
+        }
+
+        <dl class="rows">
+          <div>
+            <dt>Entró</dt>
+            <dd>
+              <span class="amount">{{ m.incomeCents | money }}</span>
+              @if (monthDeltas(); as d) {
+                <span class="delta">{{ deltaText(d.income) }}</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt><span class="key fixed"></span>Gastos fijos</dt>
+            <dd>
+              <span class="amount">{{ m.fixedCents | money }}</span>
+              @if (monthDeltas(); as d) {
+                <span class="delta">{{ deltaText(d.fixed) }}</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt><span class="key spent"></span>Gastos del mes</dt>
+            <dd>
+              <span class="amount">{{ m.spentCents | money }}</span>
+              @if (monthDeltas(); as d) {
+                <span class="delta">{{ deltaText(d.spent) }}</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt><span class="key saved"></span>Apartado</dt>
+            <dd>
+              <span class="amount">{{ m.setAsideCents | money }}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <span class="key leftover"></span>
+              {{
+                m.leftoverCents < 0
+                  ? 'Te pasaste del ocio'
+                  : m.open
+                    ? 'Queda de ocio'
+                    : 'Sobró de ocio'
+              }}
+            </dt>
+            <dd>
+              <span class="amount" [class.negative]="m.leftoverCents < 0">
+                {{ (m.leftoverCents < 0 ? -m.leftoverCents : m.leftoverCents) | money }}
+              </span>
+            </dd>
+          </div>
+        </dl>
+        @if (monthDeltas()) {
+          <p class="muted small foot">Las cifras pequeñas comparan con {{ prevShort() }}.</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="cat-title">
+        <div class="section-head">
+          <h2 id="cat-title" class="section-title">Gastos por categoría</h2>
+          <span class="muted small amount">{{ m.spentCents | money }}</span>
+        </div>
+        @if (monthCategories().length) {
+          <ul class="bars" [class.compare]="prevMonth()">
+            @for (c of monthCategories(); track c.category) {
+              <li [class]="'c-' + colors[c.category]">
+                <span class="bar-label">{{ labels[c.category] }}</span>
+                <span class="bar-track"><span class="bar" [style.width.%]="c.width"></span></span>
+                <span class="amount">{{ c.cents | money }}</span>
+                @if (prevMonth()) {
+                  <span class="delta">{{ c.delta ? deltaText(c.delta) : '' }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Sin gastos apuntados este mes.</p>
+        }
+      </section>
+    }
+
+    <!-- ================================================================ Año -->
+    @case ('ano') {
+      @let y = yearData();
+      <section class="card" aria-labelledby="year-title">
+        <div class="stepper">
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Año anterior"
+            [disabled]="!hasPrevYear()"
+            (click)="stepYear(-1)"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <h2 id="year-title" class="stepper-label">{{ y.year }}</h2>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Año siguiente"
+            [disabled]="!hasNextYear()"
+            (click)="stepYear(1)"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="hero">
+          <p class="section-title">Ahorrado en {{ y.year }}</p>
+          <p class="hero-amount" [class.negative]="y.savedCents < 0">
+            {{ y.savedCents | money: 'round' }}
+          </p>
+          <p class="muted small">
+            @if (yearRate() !== null) {
+              {{ yearRate() }} % de lo que entró ·
+            }
+            {{ monthsLabel(y.monthsWithData) }}{{ y.includesOpen ? ', con el mes en curso' : '' }}
+          </p>
+        </div>
+
+        <!-- Mes a mes: cada columna es lo que entró, partido en fijos, gastos y ahorro. -->
+        <div class="columns" role="list" aria-label="Mes a mes">
+          @for (col of yearColumns(); track col.index) {
+            <button
+              type="button"
+              role="listitem"
+              class="column"
+              [class.picked]="pickedColumn() === col.index"
+              [class.open]="col.stat?.open"
+              [disabled]="!col.stat"
+              [attr.aria-label]="
+                col.stat
+                  ? (col.stat.period | monthLabel) +
+                    ': entró ' +
+                    (col.stat.incomeCents | money: 'round') +
+                    ', ahorro ' +
+                    (col.stat.savedCents | money: 'round')
+                  : null
+              "
+              (click)="pickedColumn.set(col.index)"
+            >
+              <span class="stack">
+                @if (col.stat) {
+                  @if (col.saved) {
+                    <span class="seg saved" [style.height.%]="col.saved"></span>
+                  }
+                  @if (col.spent) {
+                    <span class="seg spent" [style.height.%]="col.spent"></span>
+                  }
+                  @if (col.fixed) {
+                    <span class="seg fixed" [style.height.%]="col.fixed"></span>
+                  }
+                } @else {
+                  <span class="seg none"></span>
+                }
+              </span>
+              <span class="axis">{{ col.initial }}</span>
+            </button>
+          }
+        </div>
+
+        <ul class="legend" aria-hidden="true">
+          <li><span class="key fixed"></span>Fijos</li>
+          <li><span class="key spent"></span>Gastos</li>
+          <li><span class="key saved"></span>Ahorro</li>
+        </ul>
+
+        @if (picked(); as p) {
+          <button type="button" class="picked-row" (click)="openMonth(p)">
+            <span class="grow">
+              <span class="cap strong">{{ p.period | monthLabel }}</span>
+              <span class="muted small block">
+                Entró {{ p.incomeCents | money: 'round' }} · gastos
+                {{ p.fixedCents + p.spentCents | money: 'round' }}
+              </span>
+            </span>
+            <span class="amount strong" [class.negative]="p.savedCents < 0">
+              {{ p.savedCents | money: 'round' }}
+            </span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+              class="muted"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="totals-title">
+        <div class="section-head">
+          <h2 id="totals-title" class="section-title">Totales</h2>
+          <span class="muted small">media al mes</span>
+        </div>
+        <dl class="rows">
+          <div>
+            <dt>Entró</dt>
+            <dd>
+              <span class="amount">{{ y.incomeCents | money: 'round' }}</span>
+              <span class="delta">{{
+                y.incomeCents / (y.monthsWithData || 1) | money: 'round'
+              }}</span>
+            </dd>
+          </div>
+          <div>
+            <dt><span class="key fixed"></span>Gastos fijos</dt>
+            <dd>
+              <span class="amount">{{ y.fixedCents | money: 'round' }}</span>
+              <span class="delta">{{
+                y.fixedCents / (y.monthsWithData || 1) | money: 'round'
+              }}</span>
+            </dd>
+          </div>
+          <div>
+            <dt><span class="key spent"></span>Gastos del mes</dt>
+            <dd>
+              <span class="amount">{{ y.spentCents | money: 'round' }}</span>
+              <span class="delta">{{
+                y.spentCents / (y.monthsWithData || 1) | money: 'round'
+              }}</span>
+            </dd>
+          </div>
+          <div>
+            <dt><span class="key saved"></span>Ahorro</dt>
+            <dd>
+              <span class="amount" [class.negative]="y.savedCents < 0">{{
+                y.savedCents | money: 'round'
+              }}</span>
+              <span class="delta">{{
+                y.savedCents / (y.monthsWithData || 1) | money: 'round'
+              }}</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="ycat-title">
+        <div class="section-head">
+          <h2 id="ycat-title" class="section-title">Gastos por categoría</h2>
+          <span class="muted small amount">{{ y.spentCents | money: 'round' }}</span>
+        </div>
+        @if (yearCategories().length) {
+          <ul class="bars">
+            @for (c of yearCategories(); track c.category) {
+              <li [class]="'c-' + colors[c.category]">
+                <span class="bar-label">{{ labels[c.category] }}</span>
+                <span class="bar-track"><span class="bar" [style.width.%]="c.width"></span></span>
+                <span class="amount">{{ c.cents | money: 'round' }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">Sin gastos apuntados este año.</p>
+        }
+      </section>
+
+      <a routerLink="/historial" class="btn btn-ghost muted history-link">Meses anteriores</a>
+    }
+
+    <!-- ========================================================== Previsión -->
+    @case ('prevision') {
+      @let r = rhythm();
+      <section class="card" aria-labelledby="forecast-title">
+        <div class="hero">
+          <h2 id="forecast-title" class="section-title">En 12 meses, a este ritmo</h2>
+          @if (r.monthlyCents > 0) {
+            <p class="hero-amount">
+              {{ in12Months() | money: 'round' }}
+              @if (simulating()) {
+                <span class="plus">+{{ extra() * 12 | money: 'round' }}</span>
+              }
+            </p>
+            <p class="muted small">
+              @if (r.basis === 'history') {
+                Ahorras {{ r.monthlyCents | money: 'round' }} al mes de media ({{
+                  r.months === 1 ? 'último mes cerrado' : 'últimos ' + r.months + ' meses'
+                }}).
+              } @else {
+                Según tu plan: apartas {{ r.monthlyCents | money: 'round' }} al mes. Al cerrar meses
+                se usará lo que ahorras de verdad.
+              }
+            </p>
+          } @else {
+            <p class="hero-amount negative">0 €</p>
+            <p class="muted small">
+              @if (r.basis === 'history') {
+                De media gastas más de lo que entra ({{ -r.monthlyCents | money: 'round' }} al mes).
+                A este ritmo no se ahorra.
+              } @else {
+                Aún no apartas nada al mes. Ponlo en Plan para ver la previsión.
+              }
+            </p>
+          }
+        </div>
+
+        @if (r.monthlyCents > 0) {
+          <!-- Acumulado mes a mes; con la simulación, la parte extra va encima, más clara. -->
+          <div class="columns forecast" role="list" aria-label="Acumulado en los próximos 12 meses">
+            @for (p of projection(); track p.period; let last = $last) {
+              <div
+                role="listitem"
+                class="column"
+                [attr.aria-label]="
+                  (p.period | monthLabel) + ': ' + (p.baseCents + p.extraCents | money: 'round')
+                "
+              >
+                <span class="stack">
+                  @if (last) {
+                    <span class="col-value amount">{{
+                      p.baseCents + p.extraCents | money: 'round'
+                    }}</span>
+                  }
+                  @if (p.extra) {
+                    <span class="seg extra" [style.height.%]="p.extra"></span>
+                  }
+                  <span class="seg saved" [style.height.%]="p.base"></span>
+                </span>
+                <span class="axis" [class.year-start]="p.newYear">
+                  {{ p.initial }}
+                  @if (p.newYear) {
+                    <span class="year-tag">{{ p.newYear }}</span>
+                  }
+                </span>
+              </div>
+            }
+          </div>
+        }
+
+        <dl class="rows">
+          <div>
+            <dt>A fin de {{ yearEnd().year }}</dt>
+            <dd>
+              <span class="amount">{{
+                (simulating() ? simulated().yearEnd : yearEnd().totalCents) | money: 'round'
+              }}</span>
+            </dd>
+          </div>
+          @if (yearEnd().soFarCents) {
+            <div>
+              <dt class="muted">Ya ahorrado en {{ yearEnd().year }}</dt>
+              <dd>
+                <span class="amount muted">{{ yearEnd().soFarCents | money: 'round' }}</span>
+              </dd>
+            </div>
+          }
+          @if (r.basis === 'history' && store.savingsCents() > 0) {
+            <div>
+              <dt class="muted">Solo con lo que apartas</dt>
+              <dd>
+                <span class="amount muted">{{ planIn12Months() | money: 'round' }}</span>
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="card simulate" [class.is-open]="simulating()">
+        <button
+          type="button"
+          class="disclosure"
+          [attr.aria-expanded]="simulating()"
+          aria-controls="simulate-body"
+          (click)="toggleSimulation()"
+        >
+          <span class="grow">¿Y si ahorras más al mes?</span>
+          <svg
+            class="chevron muted"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        @if (simulating()) {
+          <div id="simulate-body" class="simulate-body">
+            <div class="segmented" role="group" aria-label="Cuánto más al mes">
+              @for (o of extraOptions; track o) {
+                <button type="button" [attr.aria-pressed]="extra() === o" (click)="extra.set(o)">
+                  +{{ o | money: 'round' }}
+                </button>
+              }
+            </div>
+            <p class="small">
+              Con {{ extra() | money: 'round' }} más al mes ahorrarías
+              <strong class="amount">{{ simulated().in12Months | money: 'round' }}</strong> en 12
+              meses, <strong class="amount">{{ extra() * 12 | money: 'round' }}</strong> más que
+              ahora.
+            </p>
+            @if (store.leisureBudgetCents() > 0) {
+              <p class="muted small">
+                Saldría del ocio: te quedarían
+                {{ store.leisureBudgetCents() - extra() | money: 'round' }} al mes en vez de
+                {{ store.leisureBudgetCents() | money: 'round' }}.
+              </p>
+            }
+          </div>
+        }
+      </section>
+
+      <p class="muted small note">
+        El ritmo es lo que de verdad no gastaste: lo que apartas más lo que sobró del ocio.
+      </p>
+    }
+  }
+</div>

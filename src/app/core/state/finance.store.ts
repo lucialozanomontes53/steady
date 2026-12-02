@@ -31,6 +31,13 @@ import {
   periodRange,
 } from '../utils/date.utils';
 import { formatCents } from '../utils/money';
+import {
+  MonthStat,
+  allMonthStats,
+  monthStat,
+  projectYearEnd,
+  savingsRhythm,
+} from '../utils/stats.utils';
 import { newId } from '../utils/id';
 
 export type NewFixedExpense = Omit<FixedExpense, 'id'>;
@@ -260,6 +267,35 @@ export class FinanceStore {
     if (!this.salaryDay() || this.isPeriodStale()) return false;
     return diffDays(this.today(), this.periodBounds().last) < 3;
   });
+
+  // ---------------------------------------------------------------------------
+  // Estadísticas y previsión de ahorro (ver `stats.utils.ts`)
+  // ---------------------------------------------------------------------------
+
+  /** El mes abierto en el mismo formato que los cerrados (números provisionales). */
+  readonly currentMonthStat = computed<MonthStat>(() =>
+    monthStat(
+      {
+        period: this.period(),
+        salaryCents: this.salaryCents(),
+        extraCents: this.extraIncomeCents(),
+        fixedCents: this.fixedCents(),
+        setAsideCents: this.savingsCents(),
+        leisure: this.state().currentMonth.leisure,
+      },
+      true,
+    ),
+  );
+
+  /** Todos los meses con datos, del más antiguo al abierto. */
+  readonly monthStats = computed(() => allMonthStats(this.history(), this.currentMonthStat()));
+
+  /** Ahorro medio al mes (últimos meses cerrados, o el plan si aún no hay). */
+  readonly savingsRhythm = computed(() => savingsRhythm(this.monthStats(), this.savingsCents()));
+
+  readonly yearEnd = computed(() =>
+    projectYearEnd(this.monthStats(), this.period(), this.savingsRhythm().monthlyCents),
+  );
 
   // ---------------------------------------------------------------------------
   // Próximos cargos y recordatorios

@@ -5,8 +5,20 @@ const formatter = new Intl.NumberFormat('es-ES', {
   useGrouping: 'always',
 });
 
+const roundFormatter = new Intl.NumberFormat('es-ES', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+  useGrouping: 'always',
+});
+
 export function formatCents(cents: number): string {
   return formatter.format(cents / 100);
+}
+
+/** Sin céntimos ("4.200 €"): para previsiones y totales grandes. */
+export function formatRoundCents(cents: number): string {
+  return roundFormatter.format(Math.round(cents / 100));
 }
 
 /** Convierte euros (lo que escribe el usuario) a céntimos enteros. */
