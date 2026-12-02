@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { FinanceRepository } from './core/persistence/finance-repository';
 import { SupabaseFinanceRepository } from './core/persistence/supabase.repository';
@@ -7,8 +9,12 @@ import { NotificationService } from './core/services/notification.service';
 import { ThemeService } from './core/services/theme.service';
 import { FinanceStore } from './core/state/finance.store';
 
+/** Secciones que viven en el menú «Más» (no caben en la barra). */
+const MORE_SECTIONS = ['/estadisticas', '/compras', '/me-deben'];
+
 @Component({
   selector: 'app-root',
+  host: { '(document:keydown.escape)': 'moreOpen.set(false)' },
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -22,6 +28,22 @@ export class App {
   /** Solo existe con Supabase: aviso si falla la sincronización. */
   protected readonly saveError =
     this.repository instanceof SupabaseFinanceRepository ? this.repository.saveError : null;
+
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Menú «Más» abierto. Se cierra al elegir, al tocar fuera o con Escape. */
+  protected readonly moreOpen = signal(false);
+  /** «Más» se marca como activo si estás en una de sus secciones. */
+  protected readonly moreActive = computed(() =>
+    MORE_SECTIONS.some((s) => this.url().split(/[?#]/)[0].startsWith(s)),
+  );
 
   protected readonly avatarFailed = signal(false);
   protected readonly initial = computed(() =>

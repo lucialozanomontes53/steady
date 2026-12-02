@@ -38,35 +38,3 @@
   font-weight: 600;
 }
 
-/* Acceso a Estadísticas: una línea, como «Te deben». */
-.stats-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
-  text-decoration: none;
-}
-
-.stats-link:hover {
-  border-color: var(--muted);
-}
-
-.stats-icon {
-  flex: none;
-  color: var(--accent);
-}
-
-.stats-meta {
-  display: block;
-}
-
-.stats-meta .amount {
-  color: var(--text);
-  font-weight: 600;
-}
-
-@media (max-width: 600px) {
-  .stats-link {
-    padding: 14px 16px;
-  }
-}

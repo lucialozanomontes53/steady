@@ -1,3 +1,13 @@
+@if (moreOpen()) {
+  <button
+    type="button"
+    class="more-backdrop"
+    tabindex="-1"
+    aria-label="Cerrar menú"
+    (click)="moreOpen.set(false)"
+  ></button>
+}
+
 <header class="topbar">
   <a routerLink="/" class="brand" aria-label="Steady, inicio">
     <img class="brand-mark" src="favicon.svg" alt="" />
@@ -58,42 +68,123 @@
         </svg>
         <span>Calendario</span>
       </a>
-      <a routerLink="/me-deben" routerLinkActive="active">
-        <svg
-          class="nav-icon"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <!-- «Más»: secciones que no caben en la barra, en un menú flotante. -->
+      <div class="more">
+        <button
+          type="button"
+          class="more-btn"
+          [class.active]="moreActive()"
+          [class.open]="moreOpen()"
+          aria-haspopup="menu"
+          aria-controls="more-menu"
+          [attr.aria-expanded]="moreOpen()"
+          (click)="moreOpen.set(!moreOpen())"
         >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M15 9.5a3 3 0 0 0-5 1.5v2a3 3 0 0 0 5 1.5M8 11.5h5M8 13.5h5" />
-        </svg>
-        <span>Me deben</span>
-      </a>
-      <a routerLink="/compras" routerLinkActive="active">
-        <svg
-          class="nav-icon"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M6 8h12l-1 12H7z" />
-          <path d="M9 8a3 3 0 0 1 6 0" />
-        </svg>
-        <span>Compras</span>
-      </a>
+          <svg
+            class="nav-icon"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="5.5" cy="12" r="1.2" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            <circle cx="18.5" cy="12" r="1.2" fill="currentColor" />
+          </svg>
+          <span>Más</span>
+          <svg
+            class="more-caret"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        @if (moreOpen()) {
+          <div id="more-menu" class="more-menu" role="menu" aria-label="Más secciones">
+            <a
+              role="menuitem"
+              routerLink="/estadisticas"
+              routerLinkActive="active"
+              (click)="moreOpen.set(false)"
+            >
+              <svg
+                class="more-icon"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 20v-7M10 20V8M15 20v-5M20 20V4" />
+              </svg>
+              Estadísticas
+            </a>
+            <a
+              role="menuitem"
+              routerLink="/compras"
+              routerLinkActive="active"
+              (click)="moreOpen.set(false)"
+            >
+              <svg
+                class="more-icon"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 8h12l-1 12H7z" />
+                <path d="M9 8a3 3 0 0 1 6 0" />
+              </svg>
+              Compras
+            </a>
+            <a
+              role="menuitem"
+              routerLink="/me-deben"
+              routerLinkActive="active"
+              (click)="moreOpen.set(false)"
+            >
+              <svg
+                class="more-icon"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M15 9.5a3 3 0 0 0-5 1.5v2a3 3 0 0 0 5 1.5M8 11.5h5M8 13.5h5" />
+              </svg>
+              Me deben
+            </a>
+          </div>
+        }
+      </div>
     </nav>
   } @else {
     <span class="spacer"></span>

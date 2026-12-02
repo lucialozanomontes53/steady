@@ -56,6 +56,112 @@
   box-shadow: var(--shadow);
 }
 
+/* ---------- Menú «Más» ---------- */
+
+.more {
+  position: relative;
+  display: flex;
+}
+
+.more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.9rem;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.more-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.more-caret {
+  transition: transform 0.2s ease;
+}
+
+.more-btn.open .more-caret {
+  transform: rotate(180deg);
+}
+
+.more-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -3px;
+  z-index: 30;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  transform-origin: top right;
+  animation: more-in 0.16s ease-out;
+}
+
+.nav .more-menu a {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text);
+  background: none;
+  box-shadow: none;
+}
+
+.nav .more-menu a:hover {
+  background: var(--surface-2);
+}
+
+.nav .more-menu a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.more-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+/* Capa invisible: tocar fuera cierra el menú sin pulsar nada debajo. */
+.more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+@keyframes more-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-menu {
+    animation: none;
+  }
+}
+
 .content {
   max-width: 760px;
   margin: 0 auto;
@@ -123,6 +229,54 @@
   }
   .nav a.active .nav-icon {
     background: var(--accent-soft);
+  }
+  /* «Más» ocupa su hueco en la barra igual que el resto. */
+  .more {
+    flex: 1;
+    min-width: 0;
+  }
+  .more-btn {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 50px;
+    padding: 4px 0;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+  .more-btn.active {
+    background: none;
+    box-shadow: none;
+    color: var(--accent);
+  }
+  .more-btn.active .nav-icon,
+  .more-btn.open .nav-icon {
+    background: var(--accent-soft);
+  }
+  .more-btn.open {
+    color: var(--accent);
+  }
+  .more-caret {
+    display: none;
+  }
+  /* Menú flotante abajo a la izquierda, encima de la barra (pedido por Lu). */
+  .more-menu {
+    position: fixed;
+    top: auto;
+    right: auto;
+    left: max(8px, env(safe-area-inset-left));
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    min-width: 220px;
+    transform-origin: bottom left;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.16);
+  }
+  @keyframes more-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(6px);
+    }
   }
   .topbar .nav + .icon-btn {
     margin-left: auto;
