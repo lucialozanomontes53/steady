@@ -5,24 +5,6 @@
   --s-saved: var(--savings);
 }
 
-.head {
-  display: grid;
-  gap: 4px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  width: fit-content;
-  text-decoration: none;
-  margin-left: -4px;
-}
-
-.back:hover {
-  color: var(--text);
-}
-
 h1 {
   font-size: 1.5rem;
   font-weight: 650;
