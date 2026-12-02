@@ -44,6 +44,7 @@ con cuenta atrás y recordatorios.
 | #26 | 2026-12-01 | Arreglo: en una cuenta sin meses cerrados, elegir el día de cobro abre el mes en curso en vez de pedir cerrar el anterior. |
 | #28 | 2026-12-01 | **Logo** (pulso que se calma, azul) como favicon, icono de iPhone y en la cabecera; **paleta azul, blanca y negra**; campo de fecha que ya no se desborda; cargos pagados con su color en el calendario. |
 | #30 | 2026-12-01 | **Deslizar para borrar**: en todas las listas, deslizar la fila a la izquierda muestra la papelera (sustituye las X y las confirmaciones «Eliminar / No»). |
+| #32 | 2026-12-02 | Sin **barras de scroll** visibles en toda la app (se sigue desplazando igual). |
 
 ## Comandos
 
@@ -149,6 +150,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - Confirmaciones en línea (sin `confirm()` ni popups).
+- **Scroll**: sin barras visibles en toda la app (pedido por Lu): `scrollbar-width: none` y `::-webkit-scrollbar` en `styles.css`.
 - **Borrar**: siempre deslizando la fila a la izquierda (estilo iOS, pedido por Lu) con `<li appSwipeRow (swipeDelete)="…" [deleteLabel]="…">`; nada de X ni «Eliminar / No». Una fila abierta a la vez; tocar fuera la cierra sin pulsar nada; `swipeDisabled` mientras se edita. Con ratón se arrastra; con teclado, Tab hasta la papelera. Hueco de 16 px entre el contenido y la papelera (pedido por Lu). Las X de los banners de aviso se quedan (descartan, no borran).
 - **Textos legales**: privacidad y condiciones en español, cortos y fieles a lo que hace la app. Si cambia qué datos se guardan o los proveedores (Supabase, Vercel, Google), actualizar `/privacidad` y la fecha en `legal.config.ts`. El borrado de cuenta se pide por correo hasta que exista un botón.
 - Producción: `https://steady-vert-chi.vercel.app` (URLs de privacidad y condiciones registradas en Google Auth Platform → Branding).
@@ -170,6 +172,7 @@ Hecho:
 - [x] Día de cobro en cuentas nuevas sin pedir cierre (PR #26, mergeado el 2026-12-01).
 - [x] Logo y paleta azul, blanca y negra (PR #28, mergeado el 2026-12-01).
 - [x] Deslizar para borrar (PR #30, mergeado el 2026-12-01).
+- [x] Sin barras de scroll (PR #32, mergeado el 2026-12-02).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
