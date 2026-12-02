@@ -261,15 +261,15 @@
   .more-caret {
     display: none;
   }
-  /* Menú flotante abajo a la izquierda, encima de la barra (pedido por Lu). */
+  /* Menú flotante abajo a la derecha, encima del botón «Más» (pedido por Lu). */
   .more-menu {
     position: fixed;
     top: auto;
-    right: auto;
-    left: max(8px, env(safe-area-inset-left));
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
     bottom: calc(72px + env(safe-area-inset-bottom));
     min-width: 220px;
-    transform-origin: bottom left;
+    transform-origin: bottom right;
     box-shadow: 0 12px 40px rgb(0 0 0 / 0.16);
   }
   @keyframes more-in {
