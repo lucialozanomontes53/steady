@@ -46,6 +46,7 @@ con cuenta atrás y recordatorios.
 | #30 | 2026-12-01 | **Deslizar para borrar**: en todas las listas, deslizar la fila a la izquierda muestra la papelera (sustituye las X y las confirmaciones «Eliminar / No»). |
 | #32 | 2026-12-02 | Sin **barras de scroll** visibles en toda la app (se sigue desplazando igual). |
 | #34 | 2026-12-02 | **Estadísticas** (`/estadisticas`: Mes, Año y Previsión de ahorro con simulación «¿y si ahorras más?») y botón **«Más»** en la navegación con menú flotante (Estadísticas, Compras, Me deben). |
+| #36 | 2026-12-02 | En móvil, el menú «Más» se abre abajo a la derecha, encima del botón. |
 
 ## Comandos
 
