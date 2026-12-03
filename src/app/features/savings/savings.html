@@ -70,7 +70,11 @@
     </div>
 
     @if (direction(); as dir) {
-      <form class="quick-add" (submit)="add($event)">
+      <form
+        class="quick-add"
+        [class.no-note]="dir === 'out' && use() !== 'purchase'"
+        (submit)="add($event)"
+      >
         @if (dir === 'out') {
           <div class="use">
             <p class="small">¿Para qué lo sacas?</p>
