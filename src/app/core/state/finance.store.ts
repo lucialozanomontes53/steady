@@ -57,6 +57,9 @@ export interface CloseMonthOptions {
   setAsideToSavings?: boolean;
 }
 
+/** Origen del ingreso extra que se crea al sacar dinero de ahorros a la cuenta. */
+export const SAVINGS_INCOME_SOURCE = 'De ahorros';
+
 const PRIORITY_ORDER: Record<PurchasePriority, number> = { high: 0, normal: 1, low: 2 };
 
 /**
@@ -178,7 +181,10 @@ export class FinanceStore {
       ...this.state().history.flatMap((h) => h.incomes),
       ...this.state().currentMonth.incomes,
     ];
-    for (const i of all) byKey.set(i.source.toLocaleLowerCase('es'), i.source);
+    // «De ahorros» lo pone la app al sacar dinero de ahorros: no se sugiere.
+    for (const i of all) {
+      if (i.source !== SAVINGS_INCOME_SOURCE) byKey.set(i.source.toLocaleLowerCase('es'), i.source);
+    }
     return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'es'));
   });
 
@@ -817,7 +823,7 @@ export class FinanceStore {
     if (use === 'account') {
       const { first, last } = this.periodBounds();
       const inMonth = date < first ? first : date > last ? last : date;
-      incomeId = this.addIncome('De ahorros', cents, inMonth).id;
+      incomeId = this.addIncome(SAVINGS_INCOME_SOURCE, cents, inMonth).id;
     }
     const purchase =
       use === 'purchase' && purchaseId
