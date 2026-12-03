@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -14,7 +14,10 @@ const MORE_SECTIONS = ['/ahorros', '/estadisticas', '/compras', '/me-deben'];
 
 @Component({
   selector: 'app-root',
-  host: { '(document:keydown.escape)': 'moreOpen.set(false)' },
+  host: {
+    '(document:keydown.escape)': 'moreOpen.set(false)',
+    '(document:pointerdown)': 'closeMoreOnOutside($event)',
+  },
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -38,7 +41,10 @@ export class App {
     { initialValue: this.router.url },
   );
 
-  /** Menú «Más» abierto. Se cierra al elegir, al tocar fuera o con Escape. */
+  /**
+   * Menú «Más» abierto. Se cierra al elegir, al navegar, al tocar fuera
+   * (también otra pestaña de la barra o la cabecera) o con Escape.
+   */
   protected readonly moreOpen = signal(false);
   /** «Más» se marca como activo si estás en una de sus secciones. */
   protected readonly moreActive = computed(() =>
@@ -61,7 +67,26 @@ export class App {
     }
   });
 
+  /**
+   * Toque fuera del menú: lo cierra. La barra inferior y la cabecera quedan por
+   * encima del fondo que cubre el contenido, así que sus toques no llegaban a él.
+   * El propio fondo se ignora aquí: cierra con su `click` y así el toque no
+   * atraviesa hasta lo que hay debajo.
+   */
+  protected closeMoreOnOutside(event: PointerEvent): void {
+    if (!this.moreOpen()) return;
+    const target = event.target as Element | null;
+    if (target?.closest('.more, .more-backdrop')) return;
+    this.moreOpen.set(false);
+  }
+
   constructor() {
+    // Cualquier navegación (pestañas, atrás del navegador, enlaces) cierra «Más».
+    effect(() => {
+      this.url();
+      untracked(() => this.moreOpen.set(false));
+    });
+
     // Arranca el vigilante de recordatorios nativos.
     inject(NotificationService);
   }
