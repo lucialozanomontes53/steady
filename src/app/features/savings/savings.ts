@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormField, form, submit, validate } from '@angular/forms/signals';
-import { SavingsMovement } from '../../core/models/finance.models';
+import { PlannedPurchase, SavingsMovement, SavingsUse } from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
 import { monthName, parseMonthKey } from '../../core/utils/date.utils';
-import { parseEuroInput } from '../../core/utils/money';
+import { centsToInput, parseEuroInput } from '../../core/utils/money';
 import { DmyPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { SwipeRow } from '../../shared/ui/swipe-row';
@@ -33,6 +33,10 @@ export class Savings {
 
   /** Formulario abierto: meter o sacar dinero (cerrado por defecto). */
   protected readonly direction = signal<Direction | null>(null);
+  /** Al sacar: a la cuenta normal o para comprar algo (hay que elegirlo). */
+  protected readonly use = signal<SavingsUse | null>(null);
+  /** Compra de la lista elegida al sacar para comprar algo. */
+  protected readonly purchaseId = signal<string | null>(null);
 
   private readonly model = signal<MovementDraft>(this.emptyDraft());
   protected readonly movementForm = form(this.model, (path) => {
@@ -57,12 +61,36 @@ export class Savings {
     this.empty()
       ? 'Saldo inicial'
       : this.direction() === 'out'
-        ? 'Para qué (viaje, imprevisto…)'
+        ? 'Qué vas a comprar'
         : 'Concepto (un extra, la paga…)',
   );
 
+  /** Sin elegir para qué se saca, no se puede sacar. */
+  protected readonly needsUse = computed(() => this.direction() === 'out' && !this.use());
+
+  protected chooseUse(use: SavingsUse): void {
+    this.use.set(use);
+    this.purchaseId.set(null);
+  }
+
+  /** Elegir una compra de la lista rellena concepto e importe (otra vez la quita). */
+  protected pickPurchase(p: PlannedPurchase): void {
+    if (this.purchaseId() === p.id) {
+      this.purchaseId.set(null);
+      return;
+    }
+    this.purchaseId.set(p.id);
+    this.model.update((m) => ({
+      ...m,
+      note: p.name,
+      amount: p.priceCents ? centsToInput(p.priceCents) : m.amount,
+    }));
+  }
+
   protected open(direction: Direction): void {
     this.direction.set(this.direction() === direction ? null : direction);
+    this.use.set(null);
+    this.purchaseId.set(null);
     this.model.set(this.emptyDraft());
     this.movementForm().reset();
   }
@@ -72,12 +100,23 @@ export class Savings {
     await submit(this.movementForm, async () => {
       const { amount, note, date } = this.model();
       const cents = parseEuroInput(amount) ?? 0;
-      const fallback = this.empty() ? 'Saldo inicial' : '';
-      this.store.addSavingsMovement(
-        this.direction() === 'out' ? -cents : cents,
-        note.trim() || fallback,
-        date,
-      );
+      const use = this.use();
+      if (this.direction() === 'out') {
+        if (!use) return undefined;
+        this.store.withdrawSavings(
+          cents,
+          use,
+          use === 'account' ? '' : note,
+          date,
+          this.purchaseId(),
+        );
+      } else {
+        this.store.depositSavings(
+          cents,
+          note.trim() || (this.empty() ? 'Saldo inicial' : ''),
+          date,
+        );
+      }
       this.direction.set(null);
       this.model.set(this.emptyDraft());
       this.movementForm().reset();
@@ -94,8 +133,16 @@ export class Savings {
       case 'setAside':
         return `Apartado de ${month}`;
       default:
+        if (m.use === 'account') return 'A la cuenta';
         return m.note || (m.amountCents < 0 ? 'Retirada' : 'Ingreso');
     }
+  }
+
+  /** Segunda línea de cada movimiento: fecha y, al sacar, para qué fue. */
+  protected useLabel(m: SavingsMovement): string | null {
+    if (m.use === 'account') return 'ingreso extra del mes';
+    if (m.use === 'purchase') return 'compra';
+    return null;
   }
 
   private emptyDraft(): MovementDraft {

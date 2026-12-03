@@ -71,12 +71,65 @@
 
     @if (direction(); as dir) {
       <form class="quick-add" (submit)="add($event)">
-        <input
-          class="input note"
-          [placeholder]="notePlaceholder()"
-          [attr.aria-label]="dir === 'out' ? 'Para qué lo sacas' : 'Concepto'"
-          [formField]="movementForm.note"
-        />
+        @if (dir === 'out') {
+          <div class="use">
+            <p class="small">¿Para qué lo sacas?</p>
+            <div class="segmented choice" role="group" aria-label="Para qué lo sacas">
+              <button
+                type="button"
+                [attr.aria-pressed]="use() === 'account'"
+                (click)="chooseUse('account')"
+              >
+                A la cuenta
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="use() === 'purchase'"
+                (click)="chooseUse('purchase')"
+              >
+                Comprar algo
+              </button>
+            </div>
+            @switch (use()) {
+              @case ('account') {
+                <p class="muted small hint">
+                  Vuelve a tu cuenta normal: entra como ingreso extra del mes y suma a tu ocio.
+                </p>
+              }
+              @case ('purchase') {
+                @if (store.purchasesPending().length) {
+                  <div class="chips" role="group" aria-label="De tu lista de compras">
+                    @for (p of store.purchasesPending(); track p.id) {
+                      <button
+                        type="button"
+                        class="chip"
+                        [attr.aria-pressed]="purchaseId() === p.id"
+                        (click)="pickPurchase(p)"
+                      >
+                        {{ p.name }}
+                      </button>
+                    }
+                  </div>
+                }
+                <p class="muted small hint">
+                  @if (purchaseId()) {
+                    Se marca como comprada en Compras. No toca el ocio del mes.
+                  } @else {
+                    Sale de ahorros sin tocar el ocio del mes.
+                  }
+                </p>
+              }
+            }
+          </div>
+        }
+        @if (dir === 'in' || use() === 'purchase') {
+          <input
+            class="input note"
+            [placeholder]="notePlaceholder()"
+            [attr.aria-label]="dir === 'out' ? 'Para qué lo sacas' : 'Concepto'"
+            [formField]="movementForm.note"
+          />
+        }
         <input
           class="input"
           placeholder="0,00 €"
@@ -107,7 +160,7 @@
             [formField]="movementForm.date"
           />
         </span>
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary" [disabled]="needsUse()">
           {{ dir === 'out' ? 'Sacar' : 'Meter' }}
         </button>
         @if (movementForm.amount().touched() && movementForm.amount().errors()[0]; as error) {
@@ -128,7 +181,12 @@
             <span class="dot" [class]="m.kind" aria-hidden="true"></span>
             <div class="grow">
               <div class="ellipsis">{{ l }}</div>
-              <div class="muted small">{{ m.date | shortDate }}</div>
+              <div class="muted small">
+                {{ m.date | shortDate }}
+                @if (useLabel(m); as u) {
+                  · {{ u }}
+                }
+              </div>
             </div>
             <span class="amount" [class.in]="m.amountCents > 0">
               {{ m.amountCents > 0 ? '+' : '−'

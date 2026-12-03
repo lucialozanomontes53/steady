@@ -115,6 +115,9 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
           kind: m.kind ?? 'manual',
           note: m.note ?? '',
           period: m.period ?? null,
+          use: m.use ?? null,
+          incomeId: m.incomeId ?? null,
+          purchaseId: m.purchaseId ?? null,
         }))
       : [],
     schemaVersion: SCHEMA_VERSION,

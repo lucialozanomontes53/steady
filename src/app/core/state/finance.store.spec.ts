@@ -220,15 +220,49 @@ describe('FinanceStore', () => {
       expect(store.settings().setAsideToSavings).toBe(false);
     });
 
-    it('movimientos a mano: meter, sacar (no más de lo que hay) y borrar', () => {
-      const start = store.addSavingsMovement(500000, 'Saldo inicial');
-      store.addSavingsMovement(-700000, 'Viaje');
+    it('meter y sacar a mano (nunca más de lo que hay)', () => {
+      store.depositSavings(500000, 'Saldo inicial');
+      store.withdrawSavings(700000, 'purchase', 'Viaje');
       expect(store.savingsBalanceCents()).toBe(0);
       expect(store.savingsYearCents()).toBe(0);
+      expect(store.depositSavings(0, 'Nada')).toBeNull();
+      expect(store.withdrawSavings(100, 'purchase', 'Nada')).toBeNull();
+    });
 
-      store.removeSavingsMovement(start!.id);
-      expect(store.savingsBalanceCents()).toBe(-500000);
-      expect(store.addSavingsMovement(0, 'Nada')).toBeNull();
+    it('sacar a la cuenta lo suma como ingreso extra del mes y borrarlo lo deshace', () => {
+      store.startNewMonth(); // diciembre abierto
+      store.depositSavings(100000, 'Saldo inicial');
+      const before = store.leisureRemainingCents();
+      const m = store.withdrawSavings(30000, 'account', '', '2026-12-02')!;
+
+      expect(store.savingsBalanceCents()).toBe(70000);
+      expect(store.incomes()).toEqual([
+        expect.objectContaining({ source: 'De ahorros', amountCents: 30000, date: '2026-12-02' }),
+      ]);
+      expect(store.leisureRemainingCents()).toBe(before + 30000);
+
+      store.removeSavingsMovement(m.id);
+      expect(store.incomes()).toEqual([]);
+      expect(store.savingsBalanceCents()).toBe(100000);
+    });
+
+    it('sacar para una compra de la lista la marca como comprada sin tocar el ocio', () => {
+      store.depositSavings(100000, 'Saldo inicial');
+      const bike = store.addPurchase({
+        name: 'Bici',
+        priceCents: 40000,
+        url: null,
+        note: '',
+        priority: 'normal',
+      });
+      const before = store.leisureRemainingCents();
+      const m = store.withdrawSavings(40000, 'purchase', 'Bici', undefined, bike.id)!;
+
+      expect(store.purchasesDone().map((p) => p.id)).toEqual([bike.id]);
+      expect(store.leisureRemainingCents()).toBe(before);
+
+      store.removeSavingsMovement(m.id);
+      expect(store.purchasesPending().map((p) => p.id)).toEqual([bike.id]);
     });
   });
 

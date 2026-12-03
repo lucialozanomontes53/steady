@@ -12,6 +12,7 @@ import {
   ReceivableView,
   SavingsMovement,
   SavingsRule,
+  SavingsUse,
   Settings,
   SpendCategory,
   SteadyData,
@@ -754,6 +755,9 @@ export class FinanceStore {
         date: today,
         note: '',
         period: snapshot.period,
+        use: null,
+        incomeId: null,
+        purchaseId: null,
       });
     const setAside = options.setAsideToSavings ?? false;
     if (setAside && snapshot.savingsCents > 0) move('setAside', snapshot.savingsCents);
@@ -786,32 +790,77 @@ export class FinanceStore {
     }));
   }
 
+  /** Mete dinero a mano en la cuenta de ahorros (saldo inicial, un extra...). */
+  depositSavings(amountCents: number, note: string, date = this.today()): SavingsMovement | null {
+    const cents = Math.round(amountCents);
+    if (cents <= 0) return null;
+    return this.pushMovement({ amountCents: cents, note, date });
+  }
+
   /**
-   * Apunta a mano un movimiento en la cuenta de ahorros: positivo mete dinero, negativo lo
-   * saca (nunca más de lo que hay).
+   * Saca dinero de ahorros (nunca más de lo que hay) y dice para qué:
+   * - `account`: vuelve a la cuenta normal y entra como ingreso extra del mes abierto
+   *   (con fecha dentro del mes), así suma a lo que queda para el ocio.
+   * - `purchase`: se gasta en algo; no toca el mes. Si es una compra de la lista
+   *   (`purchaseId`), se marca como comprada.
    */
-  addSavingsMovement(
+  withdrawSavings(
     amountCents: number,
+    use: SavingsUse,
     note: string,
     date = this.today(),
+    purchaseId: string | null = null,
   ): SavingsMovement | null {
-    let cents = Math.round(amountCents);
-    if (cents < 0) cents = -Math.min(-cents, this.savingsBalanceCents());
-    if (!cents) return null;
+    const cents = Math.min(Math.round(amountCents), this.savingsBalanceCents());
+    if (cents <= 0) return null;
+    let incomeId: string | null = null;
+    if (use === 'account') {
+      const { first, last } = this.periodBounds();
+      const inMonth = date < first ? first : date > last ? last : date;
+      incomeId = this.addIncome('De ahorros', cents, inMonth).id;
+    }
+    const purchase =
+      use === 'purchase' && purchaseId
+        ? this.state().purchases.find((p) => p.id === purchaseId && !p.purchasedOn)
+        : undefined;
+    if (purchase) this.markPurchased(purchase.id, false);
+    return this.pushMovement({
+      amountCents: -cents,
+      note,
+      date,
+      use,
+      incomeId,
+      purchaseId: purchase?.id ?? null,
+    });
+  }
+
+  /** Borra un movimiento y deshace lo que creó (el ingreso del mes o la compra marcada). */
+  removeSavingsMovement(id: string): void {
+    const movement = this.state().savingsMovements.find((m) => m.id === id);
+    if (!movement) return;
+    if (movement.incomeId) this.removeIncome(movement.incomeId);
+    if (movement.purchaseId) {
+      const purchase = this.state().purchases.find((p) => p.id === movement.purchaseId);
+      if (purchase?.purchasedOn && !purchase.leisureId) this.unmarkPurchased(purchase.id);
+    }
+    this.patch({ savingsMovements: this.state().savingsMovements.filter((m) => m.id !== id) });
+  }
+
+  private pushMovement(
+    m: Pick<SavingsMovement, 'amountCents' | 'note' | 'date'> & Partial<SavingsMovement>,
+  ): SavingsMovement {
     const item: SavingsMovement = {
       id: newId(),
       kind: 'manual',
-      amountCents: cents,
-      date,
-      note: note.trim(),
       period: null,
+      use: null,
+      incomeId: null,
+      purchaseId: null,
+      ...m,
+      note: m.note.trim(),
     };
     this.patch({ savingsMovements: [...this.state().savingsMovements, item] });
     return item;
-  }
-
-  removeSavingsMovement(id: string): void {
-    this.patch({ savingsMovements: this.state().savingsMovements.filter((m) => m.id !== id) });
   }
 
   private updatePurchaseRaw(id: string, changes: Partial<PlannedPurchase>): void {
