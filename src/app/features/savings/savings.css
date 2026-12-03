@@ -54,6 +54,10 @@
   .quick-add .btn {
     grid-column: auto;
   }
+  /* A la cuenta no lleva concepto: importe, fecha y botón en tres columnas. */
+  .quick-add.no-note {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
 }
 
 .error {
