@@ -73,14 +73,7 @@ export interface SavingsRule {
 
 /** Categoría de un gasto puntual (no fijo) del mes. */
 export type SpendCategory =
-  | 'leisure'
-  | 'food'
-  | 'home'
-  | 'transport'
-  | 'health'
-  | 'gifts'
-  | 'shopping'
-  | 'other';
+  'leisure' | 'food' | 'home' | 'transport' | 'health' | 'gifts' | 'shopping' | 'other';
 
 export const SPEND_CATEGORIES: readonly SpendCategory[] = [
   'leisure',
@@ -227,9 +220,34 @@ export interface PlannedPurchase {
   leisureId: string | null;
 }
 
+/**
+ * De dónde sale un movimiento de la cuenta de ahorros:
+ * - `leftover`: lo que sobró del ocio al cerrar un mes y se pasó a ahorros.
+ * - `setAside`: lo apartado ese mes según la regla de ahorro (% o €).
+ * - `manual`: apuntado a mano (saldo inicial, meter o sacar dinero).
+ */
+export type SavingsMovementKind = 'leftover' | 'setAside' | 'manual';
+
+/**
+ * Movimiento de la cuenta de ahorros. El saldo es la suma de todos (nunca se guarda).
+ * `amountCents` lleva signo: positivo al meter dinero, negativo al sacarlo.
+ */
+export interface SavingsMovement {
+  id: string;
+  kind: SavingsMovementKind;
+  amountCents: number;
+  date: IsoDate;
+  /** Concepto escrito a mano (solo en `manual`). */
+  note: string;
+  /** Mes cerrado del que viene (en `leftover` y `setAside`); `null` en los manuales. */
+  period: MonthKey | null;
+}
+
 export interface Settings {
   defaultReminderDays: ReminderOffset;
   notificationsEnabled: boolean;
+  /** Al cerrar el mes, sumar también lo apartado a la cuenta de ahorros (se recuerda). */
+  setAsideToSavings: boolean;
 }
 
 export const SCHEMA_VERSION = 1;
@@ -248,6 +266,8 @@ export interface SteadyData {
   receivables: Receivable[];
   /** Futuras compras (no se reinicia con "Nuevo mes"). */
   purchases: PlannedPurchase[];
+  /** Movimientos de la cuenta de ahorros (no se reinicia con "Nuevo mes"). */
+  savingsMovements: SavingsMovement[];
 }
 
 /** Cargo concreto de un gasto fijo en una fecha. */

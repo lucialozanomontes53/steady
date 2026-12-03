@@ -115,6 +115,12 @@
                     {{ (m.overLeisure ? -m.leisureLeftCents : m.leisureLeftCents) | money }}
                   </dd>
                 </div>
+                @if (m.toSavingsCents > 0) {
+                  <div>
+                    <dt>Pasado a ahorros</dt>
+                    <dd class="amount">+{{ m.toSavingsCents | money }}</dd>
+                  </div>
+                }
               </dl>
 
               @if (m.incomes.length) {

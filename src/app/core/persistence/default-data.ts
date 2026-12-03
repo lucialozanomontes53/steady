@@ -17,7 +17,7 @@ export function createDefaultData(today: string): SteadyData {
     salaryDay: null,
     fixedExpenses: [],
     savings: { mode: 'percent', percent: 10, amountCents: 0 },
-    settings: { defaultReminderDays: 3, notificationsEnabled: false },
+    settings: { defaultReminderDays: 3, notificationsEnabled: false, setAsideToSavings: true },
     currentMonth: {
       period: monthKeyOf(today),
       salaryReceivedOn: null,
@@ -28,6 +28,7 @@ export function createDefaultData(today: string): SteadyData {
     history: [],
     receivables: [],
     purchases: [],
+    savingsMovements: [],
   };
 }
 
@@ -106,6 +107,14 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
           addedOn: p.addedOn ?? today,
           purchasedOn: p.purchasedOn ?? null,
           leisureId: p.leisureId ?? null,
+        }))
+      : [],
+    savingsMovements: Array.isArray(data.savingsMovements)
+      ? data.savingsMovements.map((m) => ({
+          ...m,
+          kind: m.kind ?? 'manual',
+          note: m.note ?? '',
+          period: m.period ?? null,
         }))
       : [],
     schemaVersion: SCHEMA_VERSION,

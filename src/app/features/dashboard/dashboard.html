@@ -1,11 +1,13 @@
 <div class="page">
-  @if (store.isPeriodStale()) {
+  @if (closing() === 'top') {
+    <app-close-month (closed)="closing.set(null)" (cancelled)="closing.set(null)" />
+  } @else if (store.isPeriodStale()) {
     <div class="card stale">
       <p class="grow">
         Ya estamos en <strong>{{ store.todayPeriod() | monthLabel }}</strong>. Cierra
         {{ store.period() | monthLabel }} para empezar los gastos de cero.
       </p>
-      <button type="button" class="btn btn-primary" (click)="newMonth()">Nuevo mes</button>
+      <button type="button" class="btn btn-primary" (click)="closing.set('top')">Nuevo mes</button>
     </div>
   } @else if (store.paydaySoon()) {
     <div class="card stale">
@@ -13,7 +15,7 @@
         ¿Ya has cobrado? Cierra {{ store.period() | monthLabel }} y empieza
         <strong>{{ nextPeriod(store.period()) | monthLabel }}</strong>.
       </p>
-      <button type="button" class="btn" (click)="newMonth()">Nuevo mes</button>
+      <button type="button" class="btn" (click)="closing.set('top')">Nuevo mes</button>
     </div>
   }
 
@@ -22,6 +24,33 @@
   <app-salary-summary />
 
   <app-month-incomes />
+
+  @if (store.savingsMovements().length) {
+    <a routerLink="/ahorros" class="card owed">
+      <span class="grow">
+        <span class="section-title">Ahorros</span>
+        @if (store.savingsYearCents() > 0) {
+          <span class="muted small owed-meta"
+            >+{{ store.savingsYearCents() | money }} este año</span
+          >
+        }
+      </span>
+      <span class="amount owed-amount">{{ store.savingsBalanceCents() | money }}</span>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+        class="muted"
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </a>
+  }
 
   @if (store.receivablePendingCents() > 0) {
     <a routerLink="/me-deben" class="card owed">
@@ -56,22 +85,14 @@
 
   <app-month-spends />
 
-  <div class="new-month">
-    @if (confirmingNewMonth()) {
-      <span class="muted small">
-        Se guarda {{ store.period() | monthLabel }} en el historial
-        @if (unpaidCount(); as unpaid) {
-          ({{ unpaid === 1 ? '1 cargo sin marcar' : unpaid + ' cargos sin marcar' }})
-        }
-        y los gastos del mes empiezan de cero.
-      </span>
-      <button type="button" class="btn" (click)="confirmingNewMonth.set(false)">Cancelar</button>
-      <button type="button" class="btn btn-primary" (click)="newMonth()">Confirmar</button>
-    } @else {
+  @if (closing() === 'bottom') {
+    <app-close-month (closed)="closing.set(null)" (cancelled)="closing.set(null)" />
+  } @else {
+    <div class="new-month">
       <a routerLink="/historial" class="btn btn-ghost muted">Meses anteriores</a>
-      <button type="button" class="btn btn-ghost muted" (click)="confirmingNewMonth.set(true)">
+      <button type="button" class="btn btn-ghost muted" (click)="closing.set('bottom')">
         Nuevo mes
       </button>
-    }
-  </div>
+    </div>
+  }
 </div>
