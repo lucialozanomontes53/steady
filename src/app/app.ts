@@ -10,7 +10,7 @@ import { ThemeService } from './core/services/theme.service';
 import { FinanceStore } from './core/state/finance.store';
 
 /** Secciones que viven en el menú «Más» (no caben en la barra). */
-const MORE_SECTIONS = ['/estadisticas', '/compras', '/me-deben'];
+const MORE_SECTIONS = ['/ahorros', '/estadisticas', '/compras', '/me-deben'];
 
 @Component({
   selector: 'app-root',

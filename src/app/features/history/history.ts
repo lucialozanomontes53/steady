@@ -8,6 +8,7 @@ import { CATEGORY_COLORS, CATEGORY_LABELS } from '../../shared/ui/labels';
 
 /** Mes cerrado con lo que se muestra ya calculado. */
 interface MonthRow extends MonthSnapshot {
+  toSavingsCents: number;
   leisureLeftCents: number;
   paidCount: number;
   overLeisure: boolean;
@@ -31,9 +32,19 @@ export class History {
   protected readonly labels = CATEGORY_LABELS;
   protected readonly colors = CATEGORY_COLORS;
 
+  /** Lo que se pasó a la cuenta de ahorros al cerrar cada mes. */
+  private readonly toSavingsByPeriod = computed(() => {
+    const totals = new Map<MonthKey, number>();
+    for (const m of this.store.savingsMovements()) {
+      if (m.period) totals.set(m.period, (totals.get(m.period) ?? 0) + m.amountCents);
+    }
+    return totals;
+  });
+
   protected readonly months = computed<MonthRow[]>(() =>
     this.store.historyDesc().map((h) => ({
       ...h,
+      toSavingsCents: this.toSavingsByPeriod().get(h.period) ?? 0,
       leisureLeftCents: h.leisureBudgetCents - h.leisureSpentCents,
       paidCount: h.charges.filter((c) => c.paid).length,
       overLeisure: h.leisureSpentCents > h.leisureBudgetCents,

@@ -1,0 +1,154 @@
+<div class="page">
+  <section class="card hero" aria-labelledby="savings-total">
+    <p id="savings-total" class="section-title">Ahorros</p>
+    <p class="total amount" [class.negative]="store.savingsBalanceCents() < 0">
+      {{ store.savingsBalanceCents() | money }}
+    </p>
+    @if (store.savingsYearCents() > 0) {
+      <p class="muted small">
+        +{{ store.savingsYearCents() | money }} pasados a ahorros este año al cerrar los meses
+      </p>
+    } @else if (empty()) {
+      <p class="muted small">
+        Apunta lo que ya tienes ahorrado. Al cerrar cada mes podrás sumar lo apartado y lo que te
+        sobre.
+      </p>
+    } @else {
+      <p class="muted small">Al cerrar cada mes podrás sumar lo apartado y lo que te sobre.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="movements-title">
+    <div class="section-head">
+      <h2 id="movements-title" class="section-title">Movimientos</h2>
+      <div class="head-actions">
+        <button
+          type="button"
+          class="btn compact"
+          [class.on]="direction() === 'in'"
+          [attr.aria-expanded]="direction() === 'in'"
+          (click)="open('in')"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Meter
+        </button>
+        @if (store.savingsBalanceCents() > 0) {
+          <button
+            type="button"
+            class="btn compact"
+            [class.on]="direction() === 'out'"
+            [attr.aria-expanded]="direction() === 'out'"
+            (click)="open('out')"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+            </svg>
+            Sacar
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (direction(); as dir) {
+      <form class="quick-add" (submit)="add($event)">
+        <input
+          class="input note"
+          [placeholder]="notePlaceholder()"
+          [attr.aria-label]="dir === 'out' ? 'Para qué lo sacas' : 'Concepto'"
+          [formField]="movementForm.note"
+        />
+        <input
+          class="input"
+          placeholder="0,00 €"
+          inputmode="decimal"
+          aria-label="Importe en euros"
+          [class.invalid]="movementForm.amount().touched() && movementForm.amount().invalid()"
+          [formField]="movementForm.amount"
+        />
+        <span class="input date-field" [class.invalid]="movementForm.date().invalid()">
+          <span>{{ movementForm.date().value() | dmy }}</span>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+          <input
+            type="date"
+            aria-label="Fecha"
+            [max]="store.today()"
+            [formField]="movementForm.date"
+          />
+        </span>
+        <button type="submit" class="btn btn-primary">
+          {{ dir === 'out' ? 'Sacar' : 'Meter' }}
+        </button>
+        @if (movementForm.amount().touched() && movementForm.amount().errors()[0]; as error) {
+          <p class="error small">{{ error.message }}</p>
+        }
+      </form>
+    }
+
+    @if (store.savingsMovements().length) {
+      <ul class="list">
+        @for (m of store.savingsMovements(); track m.id) {
+          @let l = label(m);
+          <li
+            appSwipeRow
+            [deleteLabel]="'Eliminar movimiento: ' + l"
+            (swipeDelete)="store.removeSavingsMovement(m.id)"
+          >
+            <span class="dot" [class]="m.kind" aria-hidden="true"></span>
+            <div class="grow">
+              <div class="ellipsis">{{ l }}</div>
+              <div class="muted small">{{ m.date | shortDate }}</div>
+            </div>
+            <span class="amount" [class.in]="m.amountCents > 0">
+              {{ m.amountCents > 0 ? '+' : '−'
+              }}{{ (m.amountCents < 0 ? -m.amountCents : m.amountCents) | money }}
+            </span>
+          </li>
+        }
+      </ul>
+    } @else if (!direction()) {
+      <p class="empty">
+        Aún no hay movimientos. Pulsa <strong>Meter</strong> para apuntar lo que tienes ahora.
+      </p>
+    }
+  </section>
+
+  <a
+    routerLink="/estadisticas"
+    [queryParams]="{ vista: 'prevision' }"
+    class="btn btn-ghost muted more"
+  >
+    Ver la previsión de ahorro
+  </a>
+</div>

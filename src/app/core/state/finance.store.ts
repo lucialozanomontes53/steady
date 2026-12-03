@@ -10,6 +10,7 @@ import {
   PurchasePriority,
   Receivable,
   ReceivableView,
+  SavingsMovement,
   SavingsRule,
   Settings,
   SpendCategory,
@@ -46,6 +47,14 @@ export type NewPurchase = Pick<
   PlannedPurchase,
   'name' | 'priceCents' | 'url' | 'note' | 'priority'
 >;
+
+/** Qué hacer con el dinero al cerrar el mes (ver `startNewMonth`). */
+export interface CloseMonthOptions {
+  /** Parte del ocio que sobró que se pasa a ahorros (0 = se deja en la cuenta). */
+  leftoverToSavingsCents?: number;
+  /** Sumar también lo apartado del mes a la cuenta de ahorros. */
+  setAsideToSavings?: boolean;
+}
 
 const PRIORITY_ORDER: Record<PurchasePriority, number> = { high: 0, normal: 1, low: 2 };
 
@@ -366,6 +375,33 @@ export class FinanceStore {
   });
 
   // ---------------------------------------------------------------------------
+  // Cuenta de ahorros
+  // ---------------------------------------------------------------------------
+
+  /** Movimientos de la cuenta de ahorros, el más reciente primero. */
+  readonly savingsMovements = computed(() =>
+    [...this.state().savingsMovements].sort(
+      (a, b) => b.date.localeCompare(a.date) || (b.period ?? '').localeCompare(a.period ?? ''),
+    ),
+  );
+
+  /** Lo que hay ahorrado: la suma de todos los movimientos. */
+  readonly savingsBalanceCents = computed(() =>
+    this.state().savingsMovements.reduce((sum, m) => sum + m.amountCents, 0),
+  );
+
+  /** Lo pasado a ahorros al cerrar meses en el año natural de hoy (sin movimientos a mano). */
+  readonly savingsYearCents = computed(() => {
+    const year = this.today().slice(0, 4);
+    return this.state()
+      .savingsMovements.filter((m) => m.date.startsWith(year) && m.kind !== 'manual')
+      .reduce((sum, m) => sum + m.amountCents, 0);
+  });
+
+  /** Lo que sobra del ocio del mes abierto (lo que se puede pasar a ahorros al cerrarlo). */
+  readonly leftoverCents = computed(() => Math.max(0, this.leisureRemainingCents()));
+
+  // ---------------------------------------------------------------------------
   // Dinero que me deben
   // ---------------------------------------------------------------------------
 
@@ -473,8 +509,7 @@ export class FinanceStore {
       // que nunca apuntó) o si había quedado en el futuro. Nunca se pisa un mes cerrado.
       const current = periodOf(this.today(), salaryDay ?? 1);
       const lastClosed = s.history.reduce((max, h) => (h.period > max ? h.period : max), '');
-      const adopt =
-        current > lastClosed && (!s.history.length || s.currentMonth.period > current);
+      const adopt = current > lastClosed && (!s.history.length || s.currentMonth.period > current);
       const period = adopt ? current : s.currentMonth.period;
       return { ...s, salaryDay, currentMonth: { ...s.currentMonth, period } };
     });
@@ -675,8 +710,12 @@ export class FinanceStore {
   /**
    * Cierra el mes abierto: guarda una foto en el historial y empieza el mes actual
    * con el ocio a cero. Plantilla de gastos fijos, sueldo y ahorro se mantienen.
+   *
+   * Con `options` se pasa dinero a la cuenta de ahorros: lo apartado del mes y/o lo que
+   * sobró del ocio (nunca más de lo que sobró). Sin pasarlo, el dinero se queda en la
+   * cuenta y no cambia nada.
    */
-  startNewMonth(): void {
+  startNewMonth(options: CloseMonthOptions = {}): void {
     const snapshot: MonthSnapshot = {
       period: this.period(),
       closedAt: new Date().toISOString(),
@@ -705,8 +744,36 @@ export class FinanceStore {
     const todayPeriod = this.todayPeriod();
     const early = todayPeriod <= snapshot.period;
     const period = early ? nextPeriod(snapshot.period) : todayPeriod;
+
+    const movements: SavingsMovement[] = [];
+    const move = (kind: SavingsMovement['kind'], amountCents: number) =>
+      movements.push({
+        id: newId(),
+        kind,
+        amountCents,
+        date: today,
+        note: '',
+        period: snapshot.period,
+      });
+    const setAside = options.setAsideToSavings ?? false;
+    if (setAside && snapshot.savingsCents > 0) move('setAside', snapshot.savingsCents);
+    const leftover = Math.min(
+      this.leftoverCents(),
+      Math.max(0, Math.round(options.leftoverToSavingsCents ?? 0)),
+    );
+    if (leftover > 0) move('leftover', leftover);
+
     this.state.update((s) => ({
       ...s,
+      settings:
+        options.setAsideToSavings === undefined
+          ? s.settings
+          : { ...s.settings, setAsideToSavings: setAside },
+      // Si se vuelve a cerrar el mismo mes, sus movimientos automáticos se rehacen.
+      savingsMovements: [
+        ...s.savingsMovements.filter((m) => m.kind === 'manual' || m.period !== snapshot.period),
+        ...movements,
+      ],
       history: [...s.history.filter((h) => h.period !== snapshot.period), snapshot],
       currentMonth: {
         period,
@@ -717,6 +784,34 @@ export class FinanceStore {
         paidCharges: [],
       },
     }));
+  }
+
+  /**
+   * Apunta a mano un movimiento en la cuenta de ahorros: positivo mete dinero, negativo lo
+   * saca (nunca más de lo que hay).
+   */
+  addSavingsMovement(
+    amountCents: number,
+    note: string,
+    date = this.today(),
+  ): SavingsMovement | null {
+    let cents = Math.round(amountCents);
+    if (cents < 0) cents = -Math.min(-cents, this.savingsBalanceCents());
+    if (!cents) return null;
+    const item: SavingsMovement = {
+      id: newId(),
+      kind: 'manual',
+      amountCents: cents,
+      date,
+      note: note.trim(),
+      period: null,
+    };
+    this.patch({ savingsMovements: [...this.state().savingsMovements, item] });
+    return item;
+  }
+
+  removeSavingsMovement(id: string): void {
+    this.patch({ savingsMovements: this.state().savingsMovements.filter((m) => m.id !== id) });
   }
 
   private updatePurchaseRaw(id: string, changes: Partial<PlannedPurchase>): void {

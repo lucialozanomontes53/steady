@@ -184,6 +184,54 @@ describe('FinanceStore', () => {
     expect(store.history()[0]).toMatchObject({ period: '2026-11', leisureSpentCents: 4000 });
   });
 
+  describe('cuenta de ahorros', () => {
+    beforeEach(() => {
+      store.setSalary(200000);
+      store.addFixedExpense({ ...base, name: 'Alquiler', amountCents: 80000, chargeDay: 1 });
+      store.setSavings({ mode: 'percent', percent: 10 }); // 200 € apartados
+      store.addLeisure('Cena', 4000); // sobran 960 € del ocio
+      today.set('2026-12-01');
+    });
+
+    it('al cerrar sin pasar nada, el saldo no cambia', () => {
+      store.startNewMonth();
+      expect(store.savingsBalanceCents()).toBe(0);
+      expect(store.savingsMovements()).toEqual([]);
+    });
+
+    it('pasa lo apartado y lo que sobró (nunca más de lo que sobró)', () => {
+      expect(store.leftoverCents()).toBe(96000);
+      store.startNewMonth({ setAsideToSavings: true, leftoverToSavingsCents: 999999 });
+
+      expect(store.savingsBalanceCents()).toBe(20000 + 96000);
+      expect(store.savingsMovements().map((m) => [m.kind, m.amountCents, m.period])).toEqual(
+        expect.arrayContaining([
+          ['setAside', 20000, '2026-11'],
+          ['leftover', 96000, '2026-11'],
+        ]),
+      );
+      expect(store.savingsYearCents()).toBe(116000);
+      expect(store.settings().setAsideToSavings).toBe(true);
+    });
+
+    it('pasa solo una parte del sobrante y recuerda no sumar lo apartado', () => {
+      store.startNewMonth({ setAsideToSavings: false, leftoverToSavingsCents: 30000 });
+      expect(store.savingsBalanceCents()).toBe(30000);
+      expect(store.settings().setAsideToSavings).toBe(false);
+    });
+
+    it('movimientos a mano: meter, sacar (no más de lo que hay) y borrar', () => {
+      const start = store.addSavingsMovement(500000, 'Saldo inicial');
+      store.addSavingsMovement(-700000, 'Viaje');
+      expect(store.savingsBalanceCents()).toBe(0);
+      expect(store.savingsYearCents()).toBe(0);
+
+      store.removeSavingsMovement(start!.id);
+      expect(store.savingsBalanceCents()).toBe(-500000);
+      expect(store.addSavingsMovement(0, 'Nada')).toBeNull();
+    });
+  });
+
   describe('cargos pagados e historial', () => {
     it('marca y desmarca un cargo del mes y suma lo pagado', () => {
       const rent = store.addFixedExpense({
@@ -233,7 +281,12 @@ describe('FinanceStore', () => {
 
     it('cada cargo del mes lleva su cuenta atrás y lo del mes siguiente va aparte', () => {
       today.set('2026-11-20');
-      const rent = store.addFixedExpense({ ...base, name: 'Alquiler', amountCents: 80000, chargeDay: 1 });
+      const rent = store.addFixedExpense({
+        ...base,
+        name: 'Alquiler',
+        amountCents: 80000,
+        chargeDay: 1,
+      });
       store.addFixedExpense({ ...base, name: 'Gimnasio', amountCents: 3000, chargeDay: 21 });
 
       const [r, g] = store.monthCharges();
