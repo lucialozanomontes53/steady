@@ -241,7 +241,20 @@ export interface SavingsMovement {
   note: string;
   /** Mes cerrado del que viene (en `leftover` y `setAside`); `null` en los manuales. */
   period: MonthKey | null;
+  /** Al sacar dinero: a qué se destina (`null` al meter o en movimientos antiguos). */
+  use: SavingsUse | null;
+  /** Ingreso extra creado en el mes abierto al pasarlo a la cuenta (para deshacerlo). */
+  incomeId: string | null;
+  /** Compra de la lista marcada como comprada con este dinero (para deshacerlo). */
+  purchaseId: string | null;
 }
+
+/**
+ * Para qué se saca dinero de ahorros:
+ * - `account`: vuelve a la cuenta normal; entra como ingreso extra del mes abierto.
+ * - `purchase`: se gasta directamente en algo; no toca el mes.
+ */
+export type SavingsUse = 'account' | 'purchase';
 
 export interface Settings {
   defaultReminderDays: ReminderOffset;

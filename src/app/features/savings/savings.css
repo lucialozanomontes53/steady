@@ -88,3 +88,46 @@
 .more {
   justify-self: center;
 }
+
+/* Al sacar: para qué (a la cuenta o comprar algo). */
+.use {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+
+.use p {
+  margin: 0;
+}
+
+.choice {
+  display: flex;
+}
+
+.choice button {
+  flex: 1 1 0;
+  padding: 0 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
