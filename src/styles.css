@@ -464,6 +464,12 @@ a {
   cursor: pointer;
 }
 
+/* Campos con sugerencias (<datalist>): sin la flecha que añade Chrome; las sugerencias
+   siguen saliendo al escribir o tocar el campo. */
+input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
 .date-field:focus-within {
   border-color: var(--accent);
 }
