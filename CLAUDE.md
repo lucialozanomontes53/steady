@@ -50,6 +50,7 @@ con cuenta atrás y recordatorios.
 | #38 | 2026-12-03 | **Ahorros**: al cerrar el mes, pasar lo que sobró (todo o parte) a ahorros o dejarlo en la cuenta, y sumar lo apartado; sección `/ahorros` (saldo, movimientos, meter y sacar a la cuenta o para una compra); sin la flecha de Chrome en campos con sugerencias. |
 | #40 | 2026-12-03 | Arreglo: el menú **«Más»** se cierra al cambiar de pestaña (y con cualquier navegación o toque fuera del menú). |
 | #42 | 2026-12-04 | **Interfaz simplificada**: total con céntimos en pequeño y tres columnas sin céntimos; formularios de ingresos y gastos tras un «+»; cargos del mes solo pendientes (pagados plegados); Ahorros y Te deben en una tarjeta; Plan sin interruptor ni lápiz; Calendario sin totales ni próximos cargos. |
+| #44 | 2026-12-04 | **Logo nuevo**: anillo partido en tres tramos (gastos fijos, ahorro y ocio) sobre el mismo degradado azul, en lugar de la línea del pulso. |
 
 ## Comandos
 
@@ -100,7 +101,7 @@ src/app/
     dashboard/                      # Resumen: sueldo y día de cobro, cubos, ingresos del mes, cargos del mes (check + cuenta atrás), gastos del mes, Nuevo mes
     history/                        # /historial: meses cerrados (ahorro, ocio, cargos pagados)
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
-    calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual + próximos cargos
+    calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual 
     debts/                          # /me-deben: lo que me deben, cobros parciales, cobradas
     purchases/                      # /compras: futuras compras, marcar comprada (opcional: restar del ocio)
     stats/                          # /estadisticas: Mes, Año y Previsión (gráficas propias en CSS)
@@ -144,7 +145,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Fechas**: los campos de fecha usan `.date-field` (styles.css): texto `dd/mm/aaaa` (pipe `dmy`) con el input nativo invisible encima, que abre el calendario del sistema tocando en cualquier parte. Las fechas de las listas siguen como «mar, 1 dic» (`shortDate`), decidido con Lu.
 - **Día de cobro**: se elige al editar el sueldo, en la misma fila que el importe, con el selector de fecha nativo (calendario del iPhone) que cubre toda la fila; se usa el día de la fecha elegida. Lu rechazó el `<select>` y la cuadrícula de días.
 - **Recordatorios**: banners discretos dentro de la app (descartables) + notificaciones nativas opcionales con permiso explícito. Solo avisan con la app abierta (avisos con la app cerrada requerirían push + servidor).
-- **Logo**: «pulso que se calma» (onda que se aquieta y sigue recta, degradado de azul suave a blanco sobre fondo azul #3d72aa→#1d406b). Lo eligió Lu entre varias propuestas; no quiere el punto dorado al final. Se regenera con `NODE_PATH=$(npm root -g) node scripts/make-icons.mjs` (`favicon.svg`, `apple-touch-icon.png` y PNG temporales para `favicon.ico`). La cabecera y `/entrar` usan `favicon.svg` como marca.
+- **Logo**: anillo partido en tres tramos con hueco entre ellos (blanco, azul suave `#8fb3db` y blanco al 32 %; gastos fijos, ahorro y ocio) sobre el degradado azul `#3d72aa`→`#1d406b`. Lo eligió Lu el 2026-12-04 (antes fue el «pulso que se calma», que dejó de gustarle; conserva el degradado). Nada de dorado. Se regenera con `NODE_PATH=$(npm root -g) node scripts/make-icons.mjs` (`favicon.svg`, `apple-touch-icon.png` y PNG temporales para `favicon.ico`). La cabecera y `/entrar` usan `favicon.svg` como marca.
 - **Paleta** (Lu: tonos azulados, blancos y negros; ya no verde ni dorado): acento y ahorro `#2d5f93` (oscuro `#8fb8e6`), gastos fijos gris oscuro `#3a4350` (oscuro `#a7b0bc`), ocio azul claro `#8bb0d9` (oscuro `#4e79a8`), fondos neutros fríos. Los colores elegibles de cada gasto (`.c-<color>`) no cambian.
 - **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
@@ -153,7 +154,8 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Navegación**: Resumen, Plan, Calendario y **«Más»** (idea de Lu, para menos ruido): «Más» abre un menú flotante con Ahorros, Estadísticas, Compras y Me deben (en móvil, abajo a la derecha encima del botón, como pidió Lu; en escritorio, desplegable bajo el botón; se cierra al elegir, al navegar, tocando fuera (también otra pestaña de la barra o la cabecera, que quedan por encima del fondo; por eso hay un `pointerdown` en el documento) o con Escape; «Más» se marca activo en esas secciones). Arriba en escritorio; en móvil (≤600px) barra fija inferior con icono y nombre (respeta `env(safe-area-inset-*)`; Lu usa iPhone, probar siempre pensando en Safari), y la cabecera solo con marca, tema y perfil (arriba a la derecha, como quiere Lu). Cada sección en su propia pestaña: Lu no quiere agrupar secciones que no están relacionadas.
 - **Gastos del mes** (antes «Ocio del mes»): cualquier gasto no fijo, con categoría (Ocio, Comida, Casa, Transporte, Salud, Regalos, Compras, Otros; color fijo por categoría en `labels.ts`) y fecha dentro del mes abierto. Se restan del ocio; el cubo sigue llamándose «Ocio restante» (Lu no quiere «Disponible»). Se guardan en `currentMonth.leisure` por compatibilidad. Las compras restadas del ocio entran como «Compras».
 - **Cargos del mes**: una sola tarjeta (Lu pidió fusionar «Próximos cargos» y «Pagos del mes»): solo los pendientes, con check, pastilla de cuenta atrás y fecha (Lu quiere la pastilla, «Hace N días» si se pasó sin marcar); «Quedan X» en la cabecera; los pagados, plegados en «Ver N pagados» (con todo pagado se ven todos). Sin barra de progreso ni «Después» (lo del mes siguiente, en el Calendario).
-- **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente. La barra avanza por nº de cargos (no por importe), igual que «X de Y pagados».
+- **Pagos del mes**: solo se marcan cargos del mes abierto. Un cargo pagado por adelantado deja de avisar y la cuenta atrás pasa al siguiente.
+- **Plan**: tocar la fila de un gasto fijo abre su edición (sin lápiz); activar o pausar se hace dentro del formulario («Activo»), no con un interruptor en cada fila.
 - **Estadísticas**: «ahorro» = ingresos − fijos − gastos del mes (lo apartado + lo que sobró del ocio). El ritmo de la previsión es la media de los últimos 6 meses cerrados (sin meses cerrados, el plan de ahorro). Previsión a 12 meses desde el mes abierto y a fin de año (lo cerrado ese año + meses que quedan al ritmo). Gráficas en CSS con los colores de los cubos; el mes en curso, rayado. Cifras grandes sin céntimos (`money: 'round'`).
 - **Ahorros** (pedido por Lu): al cerrar el mes (`CloseMonth`, en línea donde se pulsó «Nuevo mes») pregunta qué hacer con lo que sobró del ocio: **Pasar a ahorros** (todo o una parte) o **Dejarlo en la cuenta** (no pasa nada, no se suma al mes nuevo). Hay que elegir para poder cerrar. Interruptor para sumar también lo apartado (activado por defecto; se recuerda). `/ahorros` va en «Más» (primero): saldo, «+X este año» (lo pasado al cerrar meses), movimientos con punto de color (apartado = ahorro, sobrante = ocio). **Sacar** pide para qué (Lu): «A la cuenta» crea un ingreso extra «De ahorros» en el mes abierto (suma al ocio; no se sugiere como origen) y «Comprar algo» no toca el mes y puede marcar una compra pendiente de la lista. Borrar un movimiento deshace el ingreso o la compra. En el Resumen, línea «Ahorros» con el saldo (si hay movimientos); en el historial, «Pasado a ahorros» por mes.
 - **Sugerencias** (`<datalist>`): sin la flecha que añade Chrome (`input[list]::-webkit-calendar-picker-indicator`), Lu no la quiere.
@@ -188,6 +190,7 @@ Hecho:
 - [x] Estadísticas, previsión de ahorro y menú «Más» (PR #34, mergeado el 2026-12-02).
 - [x] Sobrante del mes a ahorros y cuenta de ahorros (PR #38, mergeado el 2026-12-03).
 - [x] Interfaz simplificada (PR #42, mergeado el 2026-12-04).
+- [x] Logo del anillo de tres tramos (PR #44, mergeado el 2026-12-04).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).

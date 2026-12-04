@@ -1,4 +1,4 @@
-// Genera el logo de Steady (pulso que se calma, azul) en SVG y PNG.
+// Genera el logo de Steady (anillo de tres tramos sobre degradado azul) en SVG y PNG.
 // Uso: NODE_PATH=$(npm root -g) node scripts/make-icons.mjs  (usa Playwright para los PNG).
 // El favicon.ico se arma con los PNG temporales de 16, 32 y 48 px (p. ej. con Pillow).
 import { writeFileSync } from 'node:fs';
@@ -9,17 +9,29 @@ const BG_BOTTOM = '#1d406b';
 const SOFT = '#8fb3db';
 const INK = '#ffffff';
 
-/** Onda amortiguada: sale del centro, oscila y queda recta (pendiente 0) desde `calm`. */
-function wave(x0, x1, calm, amp, cycles) {
-  const pts = [];
-  for (let i = 0; i <= 260; i++) {
-    const v = i / 260;
-    const x = x0 + (x1 - x0) * v;
-    const e = v < calm ? 0.5 * (1 + Math.cos((Math.PI * v) / calm)) : 0;
-    const y = 512 - amp * e * Math.sin((2 * Math.PI * cycles * v) / calm);
-    pts.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  return 'M' + pts.join(' L');
+const FAINT = 'rgba(255,255,255,.32)';
+
+/** Punto de la circunferencia (ángulo en grados, 0 = derecha, sentido horario). */
+function pt(r, deg) {
+  const a = (deg * Math.PI) / 180;
+  return `${(512 + r * Math.cos(a)).toFixed(1)} ${(512 + r * Math.sin(a)).toFixed(1)}`;
+}
+
+/** Anillo en tres tramos (gastos fijos, ahorro, ocio) separados por un hueco. */
+function ring() {
+  const r = 250;
+  const gap = 14;
+  const tramos = [
+    [-90, 30, INK],
+    [30, 150, SOFT],
+    [150, 270, FAINT],
+  ];
+  return tramos
+    .map(
+      ([a, b, color]) =>
+        `<path d="M${pt(r, a + gap / 2)} A${r} ${r} 0 0 1 ${pt(r, b - gap / 2)}" fill="none" stroke="${color}" stroke-width="104"/>`,
+    )
+    .join('\n');
 }
 
 /** @param {boolean} rounded esquinas redondeadas (favicon) o cuadrado completo (iOS/PWA recortan solos) */
@@ -27,10 +39,9 @@ export function iconSvg(rounded) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${BG_TOP}"/><stop offset="1" stop-color="${BG_BOTTOM}"/></linearGradient>
-<linearGradient id="ln" gradientUnits="userSpaceOnUse" x1="196" y1="0" x2="828" y2="0"><stop offset="0" stop-color="${SOFT}"/><stop offset=".6" stop-color="${INK}"/></linearGradient>
 </defs>
 <rect width="1024" height="1024"${rounded ? ' rx="230"' : ''} fill="url(#bg)"/>
-<path d="${wave(196, 828, 0.62, 190, 1.75)}" fill="none" stroke="url(#ln)" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/>
+${ring()}
 </svg>
 `;
 }
