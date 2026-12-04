@@ -25,54 +25,50 @@
 
   <app-month-incomes />
 
-  <!-- Ahorros y lo que te deben: dos accesos de una línea en la misma tarjeta, sin detalle. -->
-  @if (store.savingsMovements().length || store.receivablePendingCents() > 0) {
-    <div class="card links">
-      @if (store.savingsMovements().length) {
-        <a routerLink="/ahorros" class="link-row">
-          <span class="grow">Ahorros</span>
-          <span class="amount">{{ store.savingsBalanceCents() | money: 'round' }}</span>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-            class="muted"
-          >
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </a>
-      }
-      @if (store.receivablePendingCents() > 0) {
-        <a routerLink="/me-deben" class="link-row">
-          <span class="grow">
-            Te deben
-            @if (store.overdueReceivables().length) {
-              <span class="late-dot" aria-label="Hay deudas vencidas"></span>
-            }
-          </span>
-          <span class="amount">{{ store.receivablePendingCents() | money: 'round' }}</span>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-            class="muted"
-          >
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </a>
-      }
-    </div>
-  }
+  <!-- Ahorros (siempre) y lo que te deben (si hay algo pendiente): filas de una línea en una tarjeta. -->
+  <div class="card links">
+    <a routerLink="/ahorros" class="link-row">
+      <span class="grow">Ahorros</span>
+      <span class="amount">{{ store.savingsBalanceCents() | money: 'round' }}</span>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+        class="muted"
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </a>
+    @if (store.receivablePendingCents() > 0) {
+      <a routerLink="/me-deben" class="link-row">
+        <span class="grow">
+          Te deben
+          @if (store.overdueReceivables().length) {
+            <span class="late-dot" aria-label="Hay deudas vencidas"></span>
+          }
+        </span>
+        <span class="amount">{{ store.receivablePendingCents() | money: 'round' }}</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+          class="muted"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </a>
+    }
+  </div>
 
   <app-month-charges />
 
