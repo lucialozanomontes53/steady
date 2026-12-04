@@ -1,10 +1,10 @@
 <!--
-  Lo único grande es lo que queda para gastar (Ocio restante). Lo demás, en una línea pequeña
-  y sin céntimos; al tocar «Ingresos» se edita el sueldo y el día de cobro.
+  Lo único grande es el total del mes (sueldo + extras); al tocarlo se edita el sueldo y el día
+  de cobro. Fijos, ahorro y ocio restante, en una línea pequeña y sin céntimos.
 -->
 <section class="card hero" aria-labelledby="hero-label">
   <div class="head">
-    <p id="hero-label" class="section-title">{{ editing() ? 'Sueldo' : 'Ocio restante' }}</p>
+    <p id="hero-label" class="section-title">{{ editing() ? 'Sueldo' : 'Total' }}</p>
     <span class="muted small range">
       {{ store.period() | monthLabel }}
       @if (store.salaryDay()) {
@@ -59,9 +59,26 @@
       <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
     </form>
   } @else {
-    <p class="big amount" [class.negative]="store.leisureRemainingCents() < 0">
+    <button
+      type="button"
+      class="big amount"
+      (click)="startEdit()"
+      aria-label="Editar sueldo y día de cobro"
+    >
       {{ whole() }}<span class="cents">{{ cents() }}</span>
-    </p>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 20h4L19 9l-4-4L4 16z" />
+      </svg>
+    </button>
   }
 
   @if (!editing()) {
@@ -73,34 +90,19 @@
     </div>
 
     <div class="facts">
-      <button
-        type="button"
-        class="fact edit"
-        (click)="startEdit()"
-        aria-label="Editar sueldo y día de cobro"
-      >
-        <span class="fact-label">Ingresos</span>
-        <span class="amount">{{ store.incomeCents() | money: 'round' }}</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="M4 20h4L19 9l-4-4L4 16z" />
-        </svg>
-      </button>
       <span class="fact"
-        ><span class="key fixed"></span><span class="fact-label">Fijos</span
+        ><span class="fact-label"><span class="key fixed"></span>Fijos</span
         ><span class="amount">{{ store.fixedCents() | money: 'round' }}</span></span
       >
       <span class="fact"
-        ><span class="key savings"></span><span class="fact-label">Ahorro</span
+        ><span class="fact-label"><span class="key savings"></span>Ahorro</span
         ><span class="amount">{{ store.savingsCents() | money: 'round' }}</span></span
+      >
+      <span class="fact"
+        ><span class="fact-label"><span class="key leisure"></span>Ocio restante</span
+        ><span class="amount" [class.negative]="store.leisureRemainingCents() < 0">{{
+          store.leisureRemainingCents() | money: 'round'
+        }}</span></span
       >
     </div>
   }
