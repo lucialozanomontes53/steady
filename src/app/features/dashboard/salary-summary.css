@@ -3,36 +3,25 @@
   gap: 16px;
 }
 
-.salary {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-size: clamp(2rem, 8vw, 2.6rem);
+/* El número protagonista: lo que queda para gastar. Céntimos más pequeños y tenues. */
+.big {
+  margin: -4px 0 0;
+  font-size: clamp(2.4rem, 11vw, 3rem);
   font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
-.salary svg {
+.big .cents {
+  margin-left: 1px;
+  font-size: 0.5em;
+  font-weight: 550;
+  letter-spacing: -0.01em;
   color: var(--muted);
-  opacity: 0;
-  transition: opacity 0.15s;
 }
 
-.salary:hover svg,
-.salary:focus-visible svg {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .salary svg {
-    opacity: 1;
-  }
+.big.negative .cents {
+  color: inherit;
 }
 
 .salary-edit {
@@ -51,7 +40,7 @@
 
 .bar {
   display: flex;
-  height: 8px;
+  height: 6px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--surface-2);
@@ -73,28 +62,51 @@
   background: var(--leisure);
 }
 
-.buckets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 0;
+.spent {
+  background: var(--leisure);
+  opacity: 0.35;
 }
 
-.buckets dt {
+/* Ingresos, fijos y ahorro en una línea pequeña, sin céntimos. */
+.facts {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: -4px;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
-.buckets dd {
-  margin: 0;
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
-.buckets dd.amount {
-  font-size: 1.1rem;
+.fact .amount {
+  color: var(--text);
   font-weight: 600;
+}
+
+.fact.edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.fact.edit svg {
+  opacity: 0.7;
+}
+
+.fact.edit:hover .amount {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .key {
@@ -102,12 +114,6 @@
   height: 8px;
   border-radius: 2px;
   flex-shrink: 0;
-}
-
-@media (max-width: 420px) {
-  .buckets dd.amount {
-    font-size: 1rem;
-  }
 }
 
 .head {
@@ -120,22 +126,6 @@
 
 .head .section-title {
   margin: 0;
-}
-
-.extra {
-  margin: -10px 0 0;
-}
-
-.extra .amount {
-  font-weight: 600;
-}
-
-.extra .plus {
-  color: var(--accent);
-}
-
-.extra .total {
-  color: var(--text);
 }
 
 .payday {

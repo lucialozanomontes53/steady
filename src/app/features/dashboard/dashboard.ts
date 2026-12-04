@@ -4,7 +4,6 @@ import { FinanceStore } from '../../core/state/finance.store';
 import { nextPeriod } from '../../core/utils/date.utils';
 import { MonthLabelPipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
-import { peopleLabel } from '../../shared/ui/labels';
 import { AlertList } from '../../shared/ui/alert-list';
 import { CloseMonth } from './close-month';
 import { MonthSpends } from './month-spends';
@@ -33,5 +32,4 @@ export class Dashboard {
   /** Dónde se está cerrando el mes: en el aviso de arriba o abajo del todo. */
   protected readonly closing = signal<'top' | 'bottom' | null>(null);
   protected readonly nextPeriod = nextPeriod;
-  protected readonly peopleLabel = peopleLabel;
 }

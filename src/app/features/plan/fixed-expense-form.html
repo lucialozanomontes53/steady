@@ -71,6 +71,20 @@
   @if (expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
     <p class="muted small hint">En los meses más cortos se cobrará el último día.</p>
   }
+  @if (expense()) {
+    <label class="active-row">
+      <span class="grow">
+        Activo
+        <span class="muted small block">Si lo pausas, no cuenta en tus meses.</span>
+      </span>
+      <input
+        type="checkbox"
+        class="switch"
+        [checked]="active()"
+        (change)="active.set($any($event.target).checked)"
+      />
+    </label>
+  }
   <div class="form-actions">
     <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancelar</button>
     <button type="submit" class="btn btn-primary">{{ expense() ? 'Guardar' : 'Añadir' }}</button>

@@ -24,38 +24,23 @@
                 (cancelled)="editing.set(null)"
               />
             } @else {
-              <input
-                type="checkbox"
-                class="switch"
-                [checked]="e.active"
-                (change)="store.toggleFixedExpense(e.id)"
-                [attr.aria-label]="(e.active ? 'Desactivar ' : 'Activar ') + e.name"
-              />
-              <div class="grow">
-                <div class="ellipsis">
-                  <span class="color-dot" [class]="'c-' + e.color" aria-hidden="true"></span>
-                  {{ e.name }}
-                </div>
-                <div class="muted small">{{ scheduleLabel(e) }}</div>
-              </div>
-              <span class="amount">{{ e.amountCents | money }}</span>
+              <!-- Toda la fila abre la edición (sin lápiz aparte). -->
               <button
                 type="button"
-                class="icon-btn"
+                class="row-btn"
                 (click)="editing.set(e.id)"
                 [attr.aria-label]="'Editar ' + e.name"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <path d="M4 20h4L19 9l-4-4L4 16z" />
-                </svg>
+                <span class="grow">
+                  <span class="ellipsis block">
+                    <span class="color-dot" [class]="'c-' + e.color" aria-hidden="true"></span>
+                    {{ e.name }}
+                  </span>
+                  <span class="muted small block">
+                    {{ scheduleLabel(e) }}{{ e.active ? '' : ' · Pausado' }}
+                  </span>
+                </span>
+                <span class="amount">{{ e.amountCents | money }}</span>
               </button>
             }
           </li>

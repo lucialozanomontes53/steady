@@ -16,15 +16,6 @@
       </button>
       <button type="button" class="month" (click)="goToday()" title="Ir a hoy">
         <h2 id="cal-title">{{ viewKey() | monthLabel }}</h2>
-        <span class="muted small month-sum">
-          <span class="amount">{{ monthTotal() | money }} en cargos</span>
-          @if (spendsTotal() > 0) {
-            · <span class="amount">{{ spendsTotal() | money }} en gastos</span>
-          }
-          @if (incomesTotal() > 0) {
-            · <span class="amount income">+{{ incomesTotal() | money }} entrados</span>
-          }
-        </span>
       </button>
       <button type="button" class="icon-btn" (click)="move(1)" aria-label="Mes siguiente">
         <svg
@@ -117,10 +108,5 @@
         }
       </div>
     }
-  </section>
-
-  <section class="card" aria-labelledby="next-title">
-    <h2 id="next-title" class="section-title">Próximos cargos</h2>
-    <app-upcoming-list [charges]="store.upcomingCharges()" />
   </section>
 </div>
