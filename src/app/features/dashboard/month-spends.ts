@@ -52,6 +52,17 @@ interface SpendDraft {
         </button>
       </div>
 
+      @if (store.spentByCategory().length > 1) {
+        <ul class="breakdown" aria-label="Gastado por categoría">
+          @for (c of store.spentByCategory(); track c.category) {
+            <li [class]="'c-' + colors[c.category]">
+              <span class="dot" aria-hidden="true"></span>{{ labels[c.category] }}
+              <span class="amount">{{ c.cents | money }}</span>
+            </li>
+          }
+        </ul>
+      }
+
       @if (adding()) {
         <form class="quick-add" (submit)="add($event)">
           <input
@@ -155,6 +166,30 @@ interface SpendDraft {
       .quick-add .concept {
         grid-column: auto;
       }
+    }
+    .breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      margin: -4px 0 14px;
+      padding: 0;
+      list-style: none;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .breakdown li {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .breakdown .amount {
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c);
     }
     .more {
       width: 100%;
