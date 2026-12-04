@@ -1,16 +1,17 @@
 <!--
   Lo único grande es el total del mes (sueldo + extras); al tocarlo se edita el sueldo y el día
-  de cobro. Fijos, ahorro y ocio restante, en una línea pequeña y sin céntimos.
+  de cobro. Debajo, sueldo y extras; luego gastos fijos, ahorro y ocio restante, en una línea pequeña y sin céntimos.
 -->
 <section class="card hero" aria-labelledby="hero-label">
   <div class="head">
-    <p id="hero-label" class="section-title">{{ editing() ? 'Sueldo' : 'Total' }}</p>
-    <span class="muted small range">
-      {{ store.period() | monthLabel }}
-      @if (store.salaryDay()) {
-        · {{ store.periodBounds().first | shortDate }} – {{ store.periodBounds().last | shortDate }}
-      }
-    </span>
+    <p id="hero-label" class="section-title">
+      {{ editing() ? 'Sueldo' : 'Total' }} · {{ store.period() | monthLabel }}
+    </p>
+    @if (store.salaryDay()) {
+      <span class="muted small range">
+        {{ store.periodBounds().first | shortDate }} – {{ store.periodBounds().last | shortDate }}
+      </span>
+    }
   </div>
 
   @if (editing()) {
@@ -79,6 +80,12 @@
         <path d="M4 20h4L19 9l-4-4L4 16z" />
       </svg>
     </button>
+    @if (store.extraIncomeCents() > 0) {
+      <p class="extra muted small">
+        <span class="amount total">{{ store.salaryCents() | money }}</span> de sueldo ·
+        <span class="amount plus">+{{ store.extraIncomeCents() | money }}</span> extra
+      </p>
+    }
   }
 
   @if (!editing()) {
@@ -91,7 +98,7 @@
 
     <div class="facts">
       <span class="fact"
-        ><span class="fact-label"><span class="key fixed"></span>Fijos</span
+        ><span class="fact-label"><span class="key fixed"></span>Gastos fijos</span
         ><span class="amount">{{ store.fixedCents() | money: 'round' }}</span></span
       >
       <span class="fact"
