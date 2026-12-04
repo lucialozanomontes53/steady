@@ -195,3 +195,20 @@
   flex: 1 1 100%;
   margin: -2px 0 4px;
 }
+
+/* Desglose bajo el total: sueldo y extras. */
+.extra {
+  margin: -10px 0 0;
+}
+
+.extra .amount {
+  font-weight: 600;
+}
+
+.extra .plus {
+  color: var(--accent);
+}
+
+.extra .total {
+  color: var(--text);
+}
