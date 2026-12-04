@@ -11,8 +11,114 @@
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <script>
+      // Tema guardado antes de pintar nada: la pantalla de carga sale ya en su color.
+      try {
+        var t = localStorage.getItem('steady.theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
+    <style>
+      /* Pantalla de carga: visible hasta que la app y la sesión están listas (ver app.ts). */
+      .splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        background: #f7f8fa;
+        transition: opacity 0.28s ease;
+      }
+      .splash-mark {
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+        animation: splash-in 0.5s ease both;
+      }
+      .splash-logo {
+        width: 72px;
+        height: 72px;
+        border-radius: 17px;
+        box-shadow: 0 10px 28px rgb(29 64 107 / 0.22);
+      }
+      .splash-ring {
+        transform-origin: 512px 512px;
+        animation: splash-turn 1.8s cubic-bezier(0.55, 0.1, 0.35, 0.95) infinite;
+      }
+      .splash-name {
+        font:
+          600 15px/1 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        letter-spacing: 0.02em;
+        color: #646a73;
+      }
+      .splash.out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) .splash {
+          background: #0f1114;
+        }
+        :root:not([data-theme='light']) .splash-name {
+          color: #9aa1ab;
+        }
+        :root:not([data-theme='light']) .splash-logo {
+          box-shadow: none;
+        }
+      }
+      :root[data-theme='dark'] .splash {
+        background: #0f1114;
+      }
+      :root[data-theme='dark'] .splash-name {
+        color: #9aa1ab;
+      }
+      :root[data-theme='dark'] .splash-logo {
+        box-shadow: none;
+      }
+      @keyframes splash-in {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+      }
+      @keyframes splash-turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-mark,
+        .splash-ring {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div class="splash" id="splash" role="status" aria-label="Cargando Steady">
+      <div class="splash-mark">
+        <svg class="splash-logo" viewBox="0 0 1024 1024" aria-hidden="true">
+          <defs>
+            <linearGradient id="splash-bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3d72aa" />
+              <stop offset="1" stop-color="#1d406b" />
+            </linearGradient>
+          </defs>
+          <rect width="1024" height="1024" rx="230" fill="url(#splash-bg)" />
+          <g class="splash-ring" fill="none" stroke-width="104">
+            <path d="M542.5 263.9 A250 250 0 0 1 742.1 609.7" stroke="#ffffff" />
+            <path d="M711.7 662.5 A250 250 0 0 1 312.3 662.5" stroke="#8fb3db" />
+            <path d="M281.9 609.7 A250 250 0 0 1 481.5 263.9" stroke="rgba(255,255,255,.32)" />
+          </g>
+        </svg>
+        <span class="splash-name">Steady</span>
+      </div>
+    </div>
     <app-root></app-root>
   </body>
 </html>

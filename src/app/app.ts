@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -89,5 +98,20 @@ export class App {
 
     // Arranca el vigilante de recordatorios nativos.
     inject(NotificationService);
+
+    // La app ya tiene sesión y datos (los carga el inicializador): fuera la pantalla de carga.
+    const document = inject(DOCUMENT);
+    afterNextRender(() => hideSplash(document));
   }
+}
+
+/** Desvanece la pantalla de carga de `index.html` y la quita del DOM. */
+function hideSplash(document: Document): void {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  splash.classList.add('out');
+  // Sin transición (movimiento reducido) `transitionend` no llega: plan B.
+  const remove = () => splash.remove();
+  splash.addEventListener('transitionend', remove, { once: true });
+  setTimeout(remove, 400);
 }
