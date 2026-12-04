@@ -51,6 +51,7 @@ con cuenta atrás y recordatorios.
 | #40 | 2026-12-03 | Arreglo: el menú **«Más»** se cierra al cambiar de pestaña (y con cualquier navegación o toque fuera del menú). |
 | #42 | 2026-12-04 | **Interfaz simplificada**: total con céntimos en pequeño y tres columnas sin céntimos; formularios de ingresos y gastos tras un «+»; cargos del mes solo pendientes (pagados plegados); Ahorros y Te deben en una tarjeta; Plan sin interruptor ni lápiz; Calendario sin totales ni próximos cargos. |
 | #44 | 2026-12-04 | **Logo nuevo**: anillo partido en tres tramos (gastos fijos, ahorro y ocio) sobre el mismo degradado azul, en lugar de la línea del pulso. |
+| #46 | 2026-12-04 | **Pantalla de carga** al abrir: logo con el anillo girando y «Steady» debajo, hasta que la sesión y los datos están listos. |
 
 ## Comandos
 
@@ -163,6 +164,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Calendario**: Lu quiere ver ahí **todos** los gastos: cargos fijos y gastos puntuales (estos con el color de su categoría; se buscan por fecha en el mes abierto y en el historial, porque un mes de cobro cruza dos meses naturales). También los ingresos: sueldo el día de cobro (previsto, solo con borde, hasta que llega) e ingresos extra, en el color de acento con «+». En cada día, etiquetas con el nombre del cargo en su color (máx. 2; si hay más, la primera y «+N»); los pagados conservan su color y no llevan marca (Lu no quiere gris ni ✓); el detalle del día dice «Pagado». Decidido con Lu: todas las etiquetas del mismo tamaño, sin puntos suspensivos ni dos líneas; si no cabe, el final se desvanece (`FadeOverflow` + `mask-image`). En móvil, sin mayúsculas. Sin totales en la cabecera ni lista de «Próximos cargos» (desde #42).
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
+- **Pantalla de carga** (pedida por Lu): vive en `src/index.html` (HTML y CSS en línea, sale antes de que cargue Angular) con el logo, el anillo girando despacio y «Steady» en gris. Un script en el `<head>` aplica `steady.theme` antes de pintar (fondo claro u oscuro correcto). `App` la desvanece con `afterNextRender` (el inicializador ya cargó sesión y datos). Sin animación con «Reducir movimiento». Lu prefiere esperar con la pantalla de carga antes que abrir con datos guardados y que cambien de golpe: no hacer caché local de los datos para arrancar antes. Lo que tarda son dos viajes a Supabase seguidos (sesión y datos).
 - Confirmaciones en línea (sin `confirm()` ni popups).
 - **Scroll**: sin barras visibles en toda la app (pedido por Lu): `scrollbar-width: none` y `::-webkit-scrollbar` en `styles.css`.
 - **Borrar**: siempre deslizando la fila a la izquierda (estilo iOS, pedido por Lu) con `<li appSwipeRow (swipeDelete)="…" [deleteLabel]="…">`; nada de X ni «Eliminar / No». Una fila abierta a la vez; tocar fuera la cierra sin pulsar nada; `swipeDisabled` mientras se edita. Con ratón se arrastra; con teclado, Tab hasta la papelera. Hueco de 16 px entre el contenido y la papelera (pedido por Lu). Las X de los banners de aviso se quedan (descartan, no borran).
@@ -191,6 +193,7 @@ Hecho:
 - [x] Sobrante del mes a ahorros y cuenta de ahorros (PR #38, mergeado el 2026-12-03).
 - [x] Interfaz simplificada (PR #42, mergeado el 2026-12-04).
 - [x] Logo del anillo de tres tramos (PR #44, mergeado el 2026-12-04).
+- [x] Pantalla de carga al abrir (PR #46, mergeado el 2026-12-04).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
