@@ -101,7 +101,7 @@ src/app/
     dashboard/                      # Resumen: sueldo y día de cobro, cubos, ingresos del mes, cargos del mes (check + cuenta atrás), gastos del mes, Nuevo mes
     history/                        # /historial: meses cerrados (ahorro, ocio, cargos pagados)
     plan/                           # Gastos fijos (CRUD), ahorro % / €, recordatorios
-    calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual 
+    calendar/                       # Cuadrícula mensual con etiquetas por cargo y gasto puntual
     debts/                          # /me-deben: lo que me deben, cobros parciales, cobradas
     purchases/                      # /compras: futuras compras, marcar comprada (opcional: restar del ocio)
     stats/                          # /estadisticas: Mes, Año y Previsión (gráficas propias en CSS)
