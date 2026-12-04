@@ -275,6 +275,42 @@ a {
   color: var(--warn);
 }
 
+/* Cabecera de tarjeta con total y un «+» que abre el formulario (cerrado por defecto). */
+.head-row {
+  align-items: center;
+}
+
+.head-row:last-child {
+  margin-bottom: 0;
+}
+
+.head-row .section-title {
+  flex: 1;
+  margin: 0;
+}
+
+.icon-btn.add-btn {
+  width: 32px;
+  height: 32px;
+  margin: -6px 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.add-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.add-btn.open svg {
+  transform: rotate(45deg);
+}
+
+.icon-btn.add-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  filter: brightness(0.97);
+}
+
 .empty {
   color: var(--muted);
   font-size: 0.9rem;

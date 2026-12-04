@@ -7,11 +7,6 @@
   opacity: 0.45;
 }
 
-.expense .icon-btn {
-  width: 32px;
-  height: 32px;
-}
-
 .add {
   width: 100%;
   margin-top: 12px;
@@ -29,6 +24,26 @@
 .compact {
   width: auto;
   min-height: 36px;
+}
+
+/* Nombre, periodicidad e importe: un solo botón que abre la edición. */
+.row-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-btn:hover .amount {
+  color: var(--accent);
 }
 
 .block {

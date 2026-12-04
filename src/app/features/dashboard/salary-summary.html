@@ -1,13 +1,16 @@
-<section class="card hero" aria-labelledby="salary-label">
+<!--
+  Lo único grande es lo que queda para gastar (Ocio restante). Lo demás, en una línea pequeña
+  y sin céntimos; al tocar «Ingresos» se edita el sueldo y el día de cobro.
+-->
+<section class="card hero" aria-labelledby="hero-label">
   <div class="head">
-    <p id="salary-label" class="section-title">
-      {{ store.extraIncomeCents() > 0 && !editing() ? 'Total' : 'Sueldo' }} · {{ store.period() | monthLabel }}
-    </p>
-    @if (store.salaryDay()) {
-      <span class="muted small range">
-        {{ store.periodBounds().first | shortDate }} – {{ store.periodBounds().last | shortDate }}
-      </span>
-    }
+    <p id="hero-label" class="section-title">{{ editing() ? 'Sueldo' : 'Ocio restante' }}</p>
+    <span class="muted small range">
+      {{ store.period() | monthLabel }}
+      @if (store.salaryDay()) {
+        · {{ store.periodBounds().first | shortDate }} – {{ store.periodBounds().last | shortDate }}
+      }
+    </span>
   </div>
 
   @if (editing()) {
@@ -56,50 +59,49 @@
       <button type="button" class="btn btn-ghost" (click)="cancel()">Cancelar</button>
     </form>
   } @else {
-    <!-- Con ingresos extra, el número grande es el total; al tocarlo se edita el sueldo. -->
-    <button type="button" class="salary" (click)="startEdit()" aria-label="Editar sueldo">
-      <span class="amount">{{ store.incomeCents() | money }}</span>
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="M4 20h4L19 9l-4-4L4 16z" />
-      </svg>
-    </button>
-    @if (store.extraIncomeCents() > 0) {
-      <p class="extra muted small">
-        <span class="amount total">{{ store.salaryCents() | money }}</span> de sueldo ·
-        <span class="amount plus">+{{ store.extraIncomeCents() | money }}</span> extra
-      </p>
-    }
+    <p class="big amount" [class.negative]="store.leisureRemainingCents() < 0">
+      {{ whole() }}<span class="cents">{{ cents() }}</span>
+    </p>
   }
 
-  <div class="bar" role="img" aria-label="Reparto del sueldo">
-    <span class="seg fixed" [style.width]="bar().fixed"></span>
-    <span class="seg savings" [style.width]="bar().savings"></span>
-    <span class="seg leisure" [style.width]="bar().leisure"></span>
-  </div>
+  @if (!editing()) {
+    <div class="bar" role="img" [attr.aria-label]="barLabel()">
+      <span class="seg fixed" [style.width]="bar().fixed"></span>
+      <span class="seg savings" [style.width]="bar().savings"></span>
+      <span class="seg spent" [style.width]="bar().spent"></span>
+      <span class="seg leisure" [style.width]="bar().leisure"></span>
+    </div>
 
-  <dl class="buckets">
-    <div>
-      <dt><span class="key fixed"></span>Gastos fijos</dt>
-      <dd class="amount">{{ store.fixedCents() | money }}</dd>
+    <div class="facts">
+      <button
+        type="button"
+        class="fact edit"
+        (click)="startEdit()"
+        aria-label="Editar sueldo y día de cobro"
+      >
+        <span class="fact-label">Ingresos</span>
+        <span class="amount">{{ store.incomeCents() | money: 'round' }}</span>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 20h4L19 9l-4-4L4 16z" />
+        </svg>
+      </button>
+      <span class="fact"
+        ><span class="key fixed"></span><span class="fact-label">Fijos</span
+        ><span class="amount">{{ store.fixedCents() | money: 'round' }}</span></span
+      >
+      <span class="fact"
+        ><span class="key savings"></span><span class="fact-label">Ahorro</span
+        ><span class="amount">{{ store.savingsCents() | money: 'round' }}</span></span
+      >
     </div>
-    <div>
-      <dt><span class="key savings"></span>Ahorro</dt>
-      <dd class="amount">{{ store.savingsCents() | money }}</dd>
-    </div>
-    <div>
-      <dt><span class="key leisure"></span>Ocio restante</dt>
-      <dd class="amount" [class.negative]="store.leisureRemainingCents() < 0">
-        {{ store.leisureRemainingCents() | money }}
-      </dd>
-    </div>
-  </dl>
+  }
 </section>

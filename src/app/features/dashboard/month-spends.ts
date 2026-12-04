@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { SPEND_CATEGORIES, SpendCategory } from '../../core/models/finance.models';
 import { FinanceStore } from '../../core/state/finance.store';
@@ -24,75 +24,89 @@ interface SpendDraft {
   imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe, SwipeRow],
   template: `
     <section class="card" aria-labelledby="spends-title">
-      <div class="section-head">
+      <div class="section-head head-row">
         <h2 id="spends-title" class="section-title">Gastos del mes</h2>
-        <span class="muted small amount">Gastado {{ store.leisureSpentCents() | money }}</span>
-      </div>
-
-      @if (store.spentByCategory().length > 1) {
-        <ul class="breakdown" aria-label="Gastado por categoría">
-          @for (c of store.spentByCategory(); track c.category) {
-            <li [class]="'c-' + colors[c.category]">
-              <span class="dot" aria-hidden="true"></span>{{ labels[c.category] }}
-              <span class="amount">{{ c.cents | money }}</span>
-            </li>
-          }
-        </ul>
-      }
-
-      <form class="quick-add" (submit)="add($event)">
-        <input
-          class="input concept"
-          placeholder="Concepto (cena, farmacia…)"
-          aria-label="Concepto"
-          [formField]="spendForm.concept"
-        />
-        <input
-          class="input"
-          placeholder="0,00 €"
-          inputmode="decimal"
-          aria-label="Importe en euros"
-          [class.invalid]="spendForm.amount().touched() && spendForm.amount().invalid()"
-          [formField]="spendForm.amount"
-        />
-        <select class="select" aria-label="Categoría" [formField]="spendForm.category">
-          @for (c of categories; track c) {
-            <option [value]="c">{{ labels[c] }}</option>
-          }
-        </select>
-        <span class="input date-field" [class.invalid]="spendForm.date().invalid()">
-          @if (spendForm.date().value(); as d) {
-            <span>{{ d | dmy }}</span>
-          } @else {
-            <span class="placeholder">dd/mm/aaaa</span>
-          }
+        @if (store.leisureSpentCents() > 0) {
+          <span class="muted small amount">{{ store.leisureSpentCents() | money }}</span>
+        }
+        <button
+          type="button"
+          class="icon-btn add-btn"
+          [class.open]="adding()"
+          [attr.aria-expanded]="adding()"
+          [attr.aria-label]="adding() ? 'Cerrar' : 'Añadir gasto'"
+          (click)="adding.set(!adding())"
+        >
           <svg
             width="16"
             height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
+            stroke-width="2.2"
             stroke-linecap="round"
             aria-hidden="true"
           >
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M3 10h18M8 3v4M16 3v4" />
+            <path d="M12 5v14M5 12h14" />
           </svg>
+        </button>
+      </div>
+
+      @if (adding()) {
+        <form class="quick-add" (submit)="add($event)">
           <input
-            type="date"
-            aria-label="Fecha"
-            [min]="store.periodBounds().first"
-            [max]="store.periodBounds().last"
-            [formField]="spendForm.date"
+            class="input concept"
+            placeholder="Concepto (cena, farmacia…)"
+            aria-label="Concepto"
+            [formField]="spendForm.concept"
           />
-        </span>
-        <button type="submit" class="btn btn-primary">Añadir</button>
-      </form>
+          <input
+            class="input"
+            placeholder="0,00 €"
+            inputmode="decimal"
+            aria-label="Importe en euros"
+            [class.invalid]="spendForm.amount().touched() && spendForm.amount().invalid()"
+            [formField]="spendForm.amount"
+          />
+          <select class="select" aria-label="Categoría" [formField]="spendForm.category">
+            @for (c of categories; track c) {
+              <option [value]="c">{{ labels[c] }}</option>
+            }
+          </select>
+          <span class="input date-field" [class.invalid]="spendForm.date().invalid()">
+            @if (spendForm.date().value(); as d) {
+              <span>{{ d | dmy }}</span>
+            } @else {
+              <span class="placeholder">dd/mm/aaaa</span>
+            }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            <input
+              type="date"
+              aria-label="Fecha"
+              [min]="store.periodBounds().first"
+              [max]="store.periodBounds().last"
+              [formField]="spendForm.date"
+            />
+          </span>
+          <button type="submit" class="btn btn-primary">Añadir</button>
+        </form>
+      }
 
       @if (store.leisure().length) {
         <ul class="list">
-          @for (item of store.leisure(); track item.id) {
+          @for (item of shown(); track item.id) {
             <li
               appSwipeRow
               [deleteLabel]="'Eliminar ' + item.concept"
@@ -111,8 +125,13 @@ interface SpendDraft {
             </li>
           }
         </ul>
+        @if (store.leisure().length > limit) {
+          <button type="button" class="btn btn-ghost muted more" (click)="showAll.set(!showAll())">
+            {{ showAll() ? 'Ver menos' : 'Ver los ' + store.leisure().length }}
+          </button>
+        }
       } @else {
-        <p class="empty">Apunta aquí lo que gastes fuera de los gastos fijos.</p>
+        <p class="empty">Toca + para apuntar lo que gastes fuera de los gastos fijos.</p>
       }
     </section>
   `,
@@ -128,35 +147,20 @@ interface SpendDraft {
     }
     @media (min-width: 640px) {
       .quick-add {
-        grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(max-content, 1fr) auto;
+        grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(
+            max-content,
+            1fr
+          ) auto;
       }
       .quick-add .concept {
         grid-column: auto;
       }
     }
-    .breakdown {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 14px;
-      margin: -4px 0 14px;
-      padding: 0;
-      list-style: none;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .breakdown li {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .breakdown .amount {
-      color: var(--text);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--c);
+    .more {
+      width: 100%;
+      margin-top: 4px;
+      min-height: 36px;
+      font-size: 0.85rem;
     }
     .meta {
       display: flex;
@@ -167,6 +171,14 @@ interface SpendDraft {
 })
 export class MonthSpends {
   protected readonly store = inject(FinanceStore);
+  /** El formulario solo se abre con el «+» de la cabecera. */
+  protected readonly adding = signal(false);
+  /** Se ven los últimos gastos; el resto, con «Ver los N». */
+  protected readonly limit = 3;
+  protected readonly showAll = signal(false);
+  protected readonly shown = computed(() =>
+    this.showAll() ? this.store.leisure() : this.store.leisure().slice(0, this.limit),
+  );
   protected readonly categories = SPEND_CATEGORIES;
   protected readonly labels = CATEGORY_LABELS;
   protected readonly colors = CATEGORY_COLORS;
@@ -211,6 +223,7 @@ export class MonthSpends {
       // Se recuerda la categoría: suele apuntarse varias seguidas del mismo tipo.
       this.model.set(this.emptyDraft(category));
       this.spendForm().reset();
+      this.adding.set(false);
       return undefined;
     });
   }

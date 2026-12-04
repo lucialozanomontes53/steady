@@ -1,11 +1,19 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FinanceStore } from '../../core/state/finance.store';
 import { parseIsoDate, paydayIn } from '../../core/utils/date.utils';
-import { centsToInput, parseEuroInput } from '../../core/utils/money';
+import {
+  centsToInput,
+  formatCents,
+  formatRoundCents,
+  parseEuroInput,
+} from '../../core/utils/money';
 import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
-/** Bloque superior: sueldo y día de cobro editables con un toque, y los tres cubos. */
+/**
+ * Bloque superior: el ocio restante como único número grande, la barra del reparto y una
+ * línea con ingresos, fijos y ahorro. Tocando «Ingresos» se editan sueldo y día de cobro.
+ */
 @Component({
   selector: 'app-salary-summary',
   imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe],
@@ -32,15 +40,39 @@ export class SalarySummary {
   protected readonly invalid = computed(() => parseEuroInput(this.draft()) === null);
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('salaryInput');
 
-  /** Proporciones de la barra (sobre el sueldo, o sobre el total si se excede). */
+  /**
+   * Proporciones de la barra (sobre lo que entra, o sobre el total si se excede): fijos,
+   * ahorro, lo ya gastado del ocio (más tenue) y lo que queda.
+   */
   protected readonly bar = computed(() => {
     const fixed = this.store.fixedCents();
     const savings = this.store.savingsCents();
-    const leisure = Math.max(0, this.store.leisureBudgetCents());
+    const budget = Math.max(0, this.store.leisureBudgetCents());
+    const spent = Math.min(budget, Math.max(0, this.store.leisureSpentCents()));
     const total = Math.max(this.store.incomeCents(), fixed + savings, 1);
     const pct = (v: number) => `${(v / total) * 100}%`;
-    return { fixed: pct(fixed), savings: pct(savings), leisure: pct(leisure) };
+    return {
+      fixed: pct(fixed),
+      savings: pct(savings),
+      spent: pct(spent),
+      leisure: pct(budget - spent),
+    };
   });
+
+  protected readonly barLabel = computed(
+    () =>
+      `De ${formatRoundCents(this.store.incomeCents())}: ${formatRoundCents(this.store.fixedCents())} en fijos, ` +
+      `${formatRoundCents(this.store.savingsCents())} de ahorro y ${formatRoundCents(Math.max(0, this.store.leisureSpentCents()))} gastado`,
+  );
+
+  /** "791,70 €" partido en "791" y ",70 €" para pintar los céntimos más pequeños. */
+  private readonly parts = computed(() => {
+    const text = formatCents(this.store.leisureRemainingCents());
+    const i = text.lastIndexOf(',');
+    return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i)];
+  });
+  protected readonly whole = computed(() => this.parts()[0]);
+  protected readonly cents = computed(() => this.parts()[1]);
 
   protected startEdit(): void {
     this.draft.set(centsToInput(this.store.salaryCents()));

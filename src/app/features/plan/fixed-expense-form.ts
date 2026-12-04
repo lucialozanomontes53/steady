@@ -1,4 +1,4 @@
-import { Component, effect, input, output, signal } from '@angular/core';
+import { Component, effect, input, linkedSignal, output, signal } from '@angular/core';
 import { FormField, form, max, min, required, submit, validate } from '@angular/forms/signals';
 import {
   DEFAULT_EXPENSE_COLOR,
@@ -30,6 +30,18 @@ interface ExpenseDraft {
   imports: [FormField],
   templateUrl: './fixed-expense-form.html',
   styles: `
+    .active-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .block {
+      display: block;
+    }
     .colors {
       display: flex;
       flex-wrap: wrap;
@@ -80,6 +92,8 @@ export class FixedExpenseForm {
   readonly defaultMonth = input(1);
   readonly saved = output<NewFixedExpense>();
   readonly cancelled = output<void>();
+  /** Pausar un gasto (deja de contar) se hace aquí, no con un interruptor en cada fila. */
+  protected readonly active = linkedSignal(() => this.expense()?.active ?? true);
 
   protected readonly colors = EXPENSE_COLORS;
   protected readonly colorLabels = COLOR_LABELS;
@@ -121,7 +135,7 @@ export class FixedExpenseForm {
         chargeDay: Math.round(d.chargeDay),
         periodicity: d.periodicity,
         anchorMonth: Number(d.anchorMonth),
-        active: this.expense()?.active ?? true,
+        active: this.active(),
         reminderDays: d.reminder === 'default' ? null : (Number(d.reminder) as ReminderOffset),
         color: d.color,
       });

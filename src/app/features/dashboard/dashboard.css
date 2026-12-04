@@ -16,25 +16,51 @@
   text-align: center;
 }
 
-/* Acceso a "Me deben": una sola línea, solo si hay algo pendiente. */
-.owed {
+/* Accesos a Ahorros y Me deben: filas de una línea en una sola tarjeta. */
+.links {
+  display: grid;
+  padding: 4px 20px;
+}
+
+@media (max-width: 600px) {
+  .links {
+    padding: 4px 16px;
+  }
+}
+
+.link-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
+  gap: 10px;
+  padding: 12px 0;
+  color: inherit;
   text-decoration: none;
 }
 
-.owed:hover {
-  border-color: var(--muted);
+.link-row + .link-row {
+  border-top: 1px solid var(--border);
 }
 
-.owed-meta {
-  display: block;
+@media (max-width: 600px) {
+  .links {
+    padding: 4px 16px;
+  }
 }
 
-.owed-amount {
-  font-size: 1.125rem;
+.link-row .amount {
   font-weight: 600;
 }
 
+.link-row:hover .amount {
+  color: var(--accent);
+}
+
+.late-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--warn);
+  vertical-align: middle;
+}

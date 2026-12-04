@@ -20,7 +20,6 @@ import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { FadeOverflow } from '../../shared/ui/fade-overflow';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from '../../shared/ui/labels';
-import { UpcomingList } from '../../shared/ui/upcoming-list';
 
 /** Lo que aparece en un día: un ingreso, un cargo fijo o un gasto puntual. */
 interface DayEntry {
@@ -54,7 +53,7 @@ const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
  */
 @Component({
   selector: 'app-calendar',
-  imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe, UpcomingList, FadeOverflow],
+  imports: [MoneyPipe, MonthLabelPipe, ShortDatePipe, FadeOverflow],
   templateUrl: './calendar.html',
   styleUrl: './calendar.css',
 })
@@ -68,10 +67,6 @@ export class Calendar {
 
   protected readonly charges = computed(() =>
     chargesInMonth(this.store.fixedExpenses(), this.view().year, this.view().month),
-  );
-
-  protected readonly monthTotal = computed(() =>
-    this.charges().reduce((sum, c) => sum + c.expense.amountCents, 0),
   );
 
   /**
@@ -131,16 +126,6 @@ export class Calendar {
     }
     return entries;
   });
-
-  protected readonly incomesTotal = computed(() =>
-    this.incomes()
-      .filter(({ entry }) => !entry.expected)
-      .reduce((sum, { entry }) => sum + entry.amountCents, 0),
-  );
-
-  protected readonly spendsTotal = computed(() =>
-    this.spends().reduce((sum, l) => sum + l.amountCents, 0),
-  );
 
   protected readonly categoryLabels = CATEGORY_LABELS;
 
@@ -220,7 +205,9 @@ export class Calendar {
           .map((c) => c.key),
         ...this.store
           .history()
-          .flatMap((h) => h.charges.filter((c) => c.paid).map((c) => chargeKey(c.expenseId, c.date))),
+          .flatMap((h) =>
+            h.charges.filter((c) => c.paid).map((c) => chargeKey(c.expenseId, c.date)),
+          ),
       ]),
   );
 

@@ -21,63 +21,86 @@ interface IncomeDraft {
   imports: [DmyPipe, FormField, MoneyPipe, ShortDatePipe, SwipeRow],
   template: `
     <section class="card" aria-labelledby="incomes-title">
-      <div class="section-head">
+      <div class="section-head head-row">
         <h2 id="incomes-title" class="section-title">Ingresos extra</h2>
         @if (store.extraIncomeCents() > 0) {
           <span class="small amount income">+{{ store.extraIncomeCents() | money }}</span>
         }
-      </div>
-
-      <form class="quick-add" (submit)="add($event)">
-        <input
-          class="input source"
-          placeholder="De dónde viene (Vinted, un extra…)"
-          aria-label="De dónde viene"
-          list="income-sources"
-          [formField]="incomeForm.source"
-        />
-        <datalist id="income-sources">
-          @for (s of store.knownIncomeSources(); track s) {
-            <option [value]="s"></option>
-          }
-        </datalist>
-        <input
-          class="input"
-          placeholder="0,00 €"
-          inputmode="decimal"
-          aria-label="Importe en euros"
-          [class.invalid]="incomeForm.amount().touched() && incomeForm.amount().invalid()"
-          [formField]="incomeForm.amount"
-        />
-        <span class="input date-field" [class.invalid]="incomeForm.date().invalid()">
-          @if (incomeForm.date().value(); as d) {
-            <span>{{ d | dmy }}</span>
-          } @else {
-            <span class="placeholder">dd/mm/aaaa</span>
-          }
+        <button
+          type="button"
+          class="icon-btn add-btn"
+          [class.open]="adding()"
+          [attr.aria-expanded]="adding()"
+          [attr.aria-label]="adding() ? 'Cerrar' : 'Añadir ingreso extra'"
+          (click)="adding.set(!adding())"
+        >
           <svg
             width="16"
             height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
+            stroke-width="2.2"
             stroke-linecap="round"
             aria-hidden="true"
           >
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M3 10h18M8 3v4M16 3v4" />
+            <path d="M12 5v14M5 12h14" />
           </svg>
+        </button>
+      </div>
+
+      @if (adding()) {
+        <form class="quick-add" (submit)="add($event)">
           <input
-            type="date"
-            aria-label="Fecha"
-            [min]="store.periodBounds().first"
-            [max]="store.periodBounds().last"
-            [formField]="incomeForm.date"
+            class="input source"
+            placeholder="De dónde viene (Vinted, un extra…)"
+            aria-label="De dónde viene"
+            list="income-sources"
+            [formField]="incomeForm.source"
           />
-        </span>
-        <button type="submit" class="btn btn-primary">Añadir</button>
-      </form>
+          <datalist id="income-sources">
+            @for (s of store.knownIncomeSources(); track s) {
+              <option [value]="s"></option>
+            }
+          </datalist>
+          <input
+            class="input"
+            placeholder="0,00 €"
+            inputmode="decimal"
+            aria-label="Importe en euros"
+            [class.invalid]="incomeForm.amount().touched() && incomeForm.amount().invalid()"
+            [formField]="incomeForm.amount"
+          />
+          <span class="input date-field" [class.invalid]="incomeForm.date().invalid()">
+            @if (incomeForm.date().value(); as d) {
+              <span>{{ d | dmy }}</span>
+            } @else {
+              <span class="placeholder">dd/mm/aaaa</span>
+            }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            <input
+              type="date"
+              aria-label="Fecha"
+              [min]="store.periodBounds().first"
+              [max]="store.periodBounds().last"
+              [formField]="incomeForm.date"
+            />
+          </span>
+          <button type="submit" class="btn btn-primary">Añadir</button>
+        </form>
+      }
 
       @if (store.incomes().length) {
         <ul class="list">
@@ -95,7 +118,7 @@ interface IncomeDraft {
             </li>
           }
         </ul>
-      } @else {
+      } @else if (adding()) {
         <p class="empty">Lo que entre aparte del sueldo suma a tu ocio del mes.</p>
       }
     </section>
@@ -127,6 +150,8 @@ interface IncomeDraft {
 })
 export class MonthIncomes {
   protected readonly store = inject(FinanceStore);
+  /** El formulario solo se abre con el «+» de la cabecera. */
+  protected readonly adding = signal(false);
 
   private readonly model = signal<IncomeDraft>(this.emptyDraft());
 
@@ -169,6 +194,7 @@ export class MonthIncomes {
       this.store.addIncome(source, parseEuroInput(amount) ?? 0, date);
       this.model.set(this.emptyDraft());
       this.incomeForm().reset();
+      this.adding.set(false);
       return undefined;
     });
   }
