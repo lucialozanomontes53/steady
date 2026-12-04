@@ -49,6 +49,7 @@ con cuenta atrás y recordatorios.
 | #36 | 2026-12-02 | En móvil, el menú «Más» se abre abajo a la derecha, encima del botón. |
 | #38 | 2026-12-03 | **Ahorros**: al cerrar el mes, pasar lo que sobró (todo o parte) a ahorros o dejarlo en la cuenta, y sumar lo apartado; sección `/ahorros` (saldo, movimientos, meter y sacar a la cuenta o para una compra); sin la flecha de Chrome en campos con sugerencias. |
 | #40 | 2026-12-03 | Arreglo: el menú **«Más»** se cierra al cambiar de pestaña (y con cualquier navegación o toque fuera del menú). |
+| #44 | 2026-12-04 | **Logo nuevo**: anillo partido en tres tramos (gastos fijos, ahorro y ocio) sobre el mismo degradado azul, en lugar de la línea del pulso. |
 
 ## Comandos
 
@@ -142,7 +143,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Fechas**: los campos de fecha usan `.date-field` (styles.css): texto `dd/mm/aaaa` (pipe `dmy`) con el input nativo invisible encima, que abre el calendario del sistema tocando en cualquier parte. Las fechas de las listas siguen como «mar, 1 dic» (`shortDate`), decidido con Lu.
 - **Día de cobro**: se elige al editar el sueldo, en la misma fila que el importe, con el selector de fecha nativo (calendario del iPhone) que cubre toda la fila; se usa el día de la fecha elegida. Lu rechazó el `<select>` y la cuadrícula de días.
 - **Recordatorios**: banners discretos dentro de la app (descartables) + notificaciones nativas opcionales con permiso explícito. Solo avisan con la app abierta (avisos con la app cerrada requerirían push + servidor).
-- **Logo**: «pulso que se calma» (onda que se aquieta y sigue recta, degradado de azul suave a blanco sobre fondo azul #3d72aa→#1d406b). Lo eligió Lu entre varias propuestas; no quiere el punto dorado al final. Se regenera con `NODE_PATH=$(npm root -g) node scripts/make-icons.mjs` (`favicon.svg`, `apple-touch-icon.png` y PNG temporales para `favicon.ico`). La cabecera y `/entrar` usan `favicon.svg` como marca.
+- **Logo**: anillo partido en tres tramos con hueco entre ellos (blanco, azul suave `#8fb3db` y blanco al 32 %; gastos fijos, ahorro y ocio) sobre el degradado azul `#3d72aa`→`#1d406b`. Lo eligió Lu el 2026-12-04 (antes fue el «pulso que se calma», que dejó de gustarle; conserva el degradado). Nada de dorado. Se regenera con `NODE_PATH=$(npm root -g) node scripts/make-icons.mjs` (`favicon.svg`, `apple-touch-icon.png` y PNG temporales para `favicon.ico`). La cabecera y `/entrar` usan `favicon.svg` como marca.
 - **Paleta** (Lu: tonos azulados, blancos y negros; ya no verde ni dorado): acento y ahorro `#2d5f93` (oscuro `#8fb8e6`), gastos fijos gris oscuro `#3a4350` (oscuro `#a7b0bc`), ocio azul claro `#8bb0d9` (oscuro `#4e79a8`), fondos neutros fríos. Los colores elegibles de cada gasto (`.c-<color>`) no cambian.
 - **Tema**: tokens CSS en `:root`, oscuro por `prefers-color-scheme` o forzado con `[data-theme]`. Es preferencia del dispositivo (no viaja a Supabase), se cambia en la cabecera o en Perfil.
 - **Entrada de importes** en formato español (`12,50`, `1.200`) con `parseEuroInput`.
@@ -185,6 +186,7 @@ Hecho:
 - [x] Sin barras de scroll (PR #32, mergeado el 2026-12-02).
 - [x] Estadísticas, previsión de ahorro y menú «Más» (PR #34, mergeado el 2026-12-02).
 - [x] Sobrante del mes a ahorros y cuenta de ahorros (PR #38, mergeado el 2026-12-03).
+- [x] Logo del anillo de tres tramos (PR #44, mergeado el 2026-12-04).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
