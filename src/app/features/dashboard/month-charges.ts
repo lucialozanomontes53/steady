@@ -55,13 +55,18 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
               </button>
               <div class="grow">
                 <div class="ellipsis name">{{ c.expense.name }}</div>
-                <div
-                  class="small meta"
-                  [class.late]="!c.paid && c.daysLeft <= 0"
-                  [class.soon]="!c.paid && c.daysLeft > 0 && c.remind"
-                  [title]="c.date | shortDate"
-                >
-                  {{ c.paid ? 'Pagado' : when(c.daysLeft) }}
+                <div class="muted small meta">
+                  @if (c.paid) {
+                    Pagado
+                  } @else {
+                    <span
+                      class="badge"
+                      [class.today]="c.daysLeft <= 0"
+                      [class.soon]="c.daysLeft > 0 && c.remind"
+                      >{{ when(c.daysLeft) }}</span
+                    >
+                    {{ c.date | shortDate }}
+                  }
                 </div>
               </div>
               <span class="amount">{{ c.expense.amountCents | money }}</span>
@@ -128,16 +133,15 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     }
 
     .meta {
-      margin-top: 1px;
-      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
     }
 
-    .meta.soon {
-      color: var(--accent);
-    }
-
-    .meta.late {
-      color: var(--warn);
+    .meta .badge {
+      padding: 0 8px;
+      font-size: 0.72rem;
     }
 
     .section-head strong {
