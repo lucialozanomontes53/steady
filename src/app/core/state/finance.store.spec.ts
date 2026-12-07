@@ -62,6 +62,27 @@ describe('FinanceStore', () => {
     expect(store.isOverBudget()).toBe(false);
   });
 
+  it('lo que queda del mes baja con cada gasto y cada cargo pagado (el ahorro no resta)', () => {
+    store.setSalary(200000);
+    store.setSavings({ mode: 'percent', percent: 10 });
+    const rent = store.addFixedExpense({
+      ...base,
+      name: 'Alquiler',
+      amountCents: 80000,
+      chargeDay: 1,
+    });
+    store.addIncome('Bizum', 5000, '2026-11-05');
+    expect(store.remainingCents()).toBe(205000);
+
+    store.addLeisure('Cine', 1500);
+    expect(store.spentCents()).toBe(1500);
+    expect(store.remainingCents()).toBe(203500);
+
+    store.toggleChargePaid(rent.id, '2026-11-01');
+    expect(store.spentCents()).toBe(81500);
+    expect(store.remainingCents()).toBe(123500);
+  });
+
   describe('dinero que me deben', () => {
     const debt = (over: Partial<Parameters<FinanceStore['addReceivable']>[0]> = {}) =>
       store.addReceivable({

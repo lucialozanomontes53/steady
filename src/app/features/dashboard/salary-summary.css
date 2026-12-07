@@ -3,7 +3,7 @@
   gap: 16px;
 }
 
-/* El número protagonista: lo que queda para gastar. Céntimos más pequeños y tenues. */
+/* El número protagonista: lo que queda del mes. Céntimos más pequeños y tenues. */
 .big {
   display: inline-flex;
   align-items: baseline;
@@ -196,7 +196,7 @@
   margin: -2px 0 4px;
 }
 
-/* Desglose bajo el total: sueldo y extras. */
+/* Bajo lo que queda: de cuánto se partía (extras aparte) y lo gastado. */
 .extra {
   margin: -10px 0 0;
 }
