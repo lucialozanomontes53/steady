@@ -1,11 +1,11 @@
 <!--
-  Lo único grande es el total del mes (sueldo + extras); al tocarlo se edita el sueldo y el día
-  de cobro. Debajo, sueldo y extras; luego gastos fijos, ahorro y ocio restante, en una línea pequeña y sin céntimos.
+  Lo único grande es lo que queda del mes (sueldo + extras − cargos pagados − gastos); al tocarlo
+  se edita el sueldo y el día de cobro. Debajo, de cuánto se partía y lo gastado; luego gastos fijos, ahorro y ocio restante, en una línea pequeña y sin céntimos.
 -->
 <section class="card hero" aria-labelledby="hero-label">
   <div class="head">
     <p id="hero-label" class="section-title">
-      {{ editing() ? 'Sueldo' : 'Total' }} · {{ store.period() | monthLabel }}
+      {{ editing() ? 'Sueldo' : 'Queda' }} · {{ store.period() | monthLabel }}
     </p>
     @if (store.salaryDay()) {
       <span class="muted small range">
@@ -64,7 +64,9 @@
       type="button"
       class="big amount"
       (click)="startEdit()"
-      aria-label="Editar sueldo y día de cobro"
+      [attr.aria-label]="
+        'Quedan ' + (store.remainingCents() | money) + '. Editar sueldo y día de cobro'
+      "
     >
       {{ whole() }}<span class="cents">{{ cents() }}</span>
       <svg
@@ -80,12 +82,15 @@
         <path d="M4 20h4L19 9l-4-4L4 16z" />
       </svg>
     </button>
-    @if (store.extraIncomeCents() > 0) {
-      <p class="extra muted small">
-        <span class="amount total">{{ store.salaryCents() | money }}</span> de sueldo ·
-        <span class="amount plus">+{{ store.extraIncomeCents() | money }}</span> extra
-      </p>
-    }
+    <p class="extra muted small">
+      de <span class="amount total">{{ store.incomeCents() | money: 'round' }}</span>
+      @if (store.extraIncomeCents() > 0) {
+        <span class="plus">(+{{ store.extraIncomeCents() | money: 'round' }} extra)</span>
+      }
+      @if (store.spentCents() > 0) {
+        · <span class="amount">{{ store.spentCents() | money: 'round' }}</span> gastado
+      }
+    </p>
   }
 
   @if (!editing()) {

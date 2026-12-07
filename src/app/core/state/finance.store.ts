@@ -275,6 +275,16 @@ export class FinanceStore {
 
   readonly isOverBudget = computed(() => this.leisureBudgetCents() < 0);
 
+  /** Lo que ya ha salido este mes: cargos fijos marcados como pagados y gastos del mes. */
+  readonly spentCents = computed(() => this.paidFixedCents() + this.leisureSpentCents());
+
+  /**
+   * Número grande del Resumen: lo que queda del mes (ingresos − lo que ya ha salido). Baja al
+   * apuntar un gasto o marcar un cargo como pagado. El ahorro no resta: sigue en la cuenta
+   * hasta cerrar el mes.
+   */
+  readonly remainingCents = computed(() => this.incomeCents() - this.spentCents());
+
   /** Hoy ya cae después del mes abierto (ha llegado el día de cobro): toca "Nuevo mes". */
   readonly isPeriodStale = computed(() => this.today() > this.periodBounds().last);
 

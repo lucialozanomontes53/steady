@@ -11,8 +11,9 @@ import { MonthLabelPipe, ShortDatePipe } from '../../shared/pipes/dates.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
 /**
- * Bloque superior: el total del mes como único número grande (al tocarlo se editan sueldo y
- * día de cobro), la barra del reparto y una línea con fijos, ahorro y ocio restante.
+ * Bloque superior: lo que queda del mes como único número grande (baja con cada gasto y cada
+ * cargo pagado; al tocarlo se editan sueldo y día de cobro), de cuánto se partía, la barra del
+ * reparto y una línea con fijos, ahorro y ocio restante.
  */
 @Component({
   selector: 'app-salary-summary',
@@ -67,7 +68,7 @@ export class SalarySummary {
 
   /** "791,70 €" partido en "791" y ",70 €" para pintar los céntimos más pequeños. */
   private readonly parts = computed(() => {
-    const text = formatCents(this.store.incomeCents());
+    const text = formatCents(this.store.remainingCents());
     const i = text.lastIndexOf(',');
     return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i)];
   });
