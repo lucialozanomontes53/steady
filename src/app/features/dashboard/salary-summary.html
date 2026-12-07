@@ -85,7 +85,7 @@
     <p class="extra muted small">
       de <span class="amount total">{{ store.incomeCents() | money: 'round' }}</span>
       @if (store.extraIncomeCents() > 0) {
-        <span class="plus">(+{{ store.extraIncomeCents() | money: 'round' }} extra)</span>
+        &ngsp;<span class="plus">(+{{ store.extraIncomeCents() | money: 'round' }} extra)</span>
       }
       @if (store.spentCents() > 0) {
         · <span class="amount">{{ store.spentCents() | money: 'round' }}</span> gastado
