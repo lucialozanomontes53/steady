@@ -52,6 +52,7 @@ con cuenta atrás y recordatorios.
 | #42 | 2026-12-04 | **Interfaz simplificada**: total con céntimos en pequeño y tres columnas sin céntimos; formularios de ingresos y gastos tras un «+»; cargos del mes solo pendientes (pagados plegados); Ahorros y Te deben en una tarjeta; Plan sin interruptor ni lápiz; Calendario sin totales ni próximos cargos. |
 | #44 | 2026-12-04 | **Logo nuevo**: anillo partido en tres tramos (gastos fijos, ahorro y ocio) sobre el mismo degradado azul, en lugar de la línea del pulso. |
 | #46 | 2026-12-04 | **Pantalla de carga** al abrir: logo con el anillo girando y «Steady» debajo, hasta que la sesión y los datos están listos. |
+| #48 | 2026-12-07 | El número grande del Resumen es **lo que queda del mes** («Queda · mes»): baja con cada gasto y cada cargo pagado; debajo «de X (+Y extra) · Z gastado». |
 
 ## Comandos
 
@@ -141,7 +142,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Nuevo mes**: guarda una foto en `history`, reinicia gastos, ingresos extra y pagos, y mantiene plantilla, sueldo y ahorro. El Resumen lo sugiere con un banner al llegar el día de cobro y desde 3 días antes («¿Ya has cobrado?»). Cerrar antes de tiempo pasa al mes siguiente y marca el sueldo como cobrado ese día.
 - **Mes de cobro a cobro** (pedido por Lu: quien cobra a final de mes no cuadra con el cierre el día 1): `periodRange(period, payday)` va del día de cobro de ese mes al día anterior al cobro siguiente, y el periodo se llama como el mes en que se cobra (cobro el 20 dic → «diciembre» = 20 dic–19 ene). Días 29-31 se ajustan a meses cortos. Sin día de cobro = mes natural. Si el sueldo llegó hasta 10 días antes, el periodo empieza ese día. Al elegir el día de cobro (`setSalaryDay`), si no hay meses cerrados o el mes abierto quedó en el futuro, el mes abierto pasa a ser el que está en curso (nunca uno ya cerrado): una cuenta nueva no debe cerrar un mes que no apuntó. Los cargos del mes son los que caen en el rango (`chargesInRange`).
 - **Ingresos extra**: tarjeta justo debajo del sueldo (Lu la quiere la primera), con origen (sugiere los ya usados), importe y fecha. Sin check de «sueldo cobrado» (Lu: trabajo doble, el sueldo ya se escribe arriba); el sueldo cuenta desde el día de cobro. Los extra suman a lo que queda para el ocio; el % de ahorro se calcula solo sobre el sueldo.
-- **Total del mes**: el número grande del Resumen es el total (sueldo + extras, céntimos en pequeño; título «Total · mes»). Lu lo prefiere al ocio restante como protagonista (se probó y lo rechazó). Con extras, debajo «X de sueldo · +Y extra». Al tocarlo se edita el sueldo y el día de cobro. Bajo la barra (que marca en tenue lo ya gastado del ocio), tres columnas sin céntimos: «Gastos fijos» (no «Fijos»), «Ahorro» y «Ocio restante».
+- **Lo que queda del mes** (PR #48, pedido por Lu: quería que el número bajara al gastar, antes era el total fijo): el número grande del Resumen es «Queda · mes» = ingresos (sueldo + extras) − cargos fijos **marcados como pagados** − gastos del mes (`remainingCents`, `spentCents`), con céntimos en pequeño. Los fijos restan al pagarse (se parece al saldo real de la cuenta); el ahorro no resta (sigue en la cuenta hasta cerrar el mes). Debajo, «de X (+Y extra) · Z gastado» sin céntimos. Al tocarlo se edita el sueldo y el día de cobro. «Ocio restante» se mantiene como columna (lo que se puede gastar sin tocar fijos pendientes ni ahorro). Bajo la barra (que marca en tenue lo ya gastado del ocio), tres columnas sin céntimos: «Gastos fijos» (no «Fijos»), «Ahorro» y «Ocio restante».
 - **Simplificación** (PR #42, Lu veía demasiados números): formularios de Ingresos extra y Gastos del mes cerrados tras un «+» en la cabecera; de los gastos se ven los 3 últimos y «Ver los N» (el resumen por categoría con colores se queda, Lu lo quiere). Ahorros y Te deben, dos filas en una misma tarjeta, sin detalle.
 - **Fechas**: los campos de fecha usan `.date-field` (styles.css): texto `dd/mm/aaaa` (pipe `dmy`) con el input nativo invisible encima, que abre el calendario del sistema tocando en cualquier parte. Las fechas de las listas siguen como «mar, 1 dic» (`shortDate`), decidido con Lu.
 - **Día de cobro**: se elige al editar el sueldo, en la misma fila que el importe, con el selector de fecha nativo (calendario del iPhone) que cubre toda la fila; se usa el día de la fecha elegida. Lu rechazó el `<select>` y la cuadrícula de días.
@@ -194,6 +195,7 @@ Hecho:
 - [x] Interfaz simplificada (PR #42, mergeado el 2026-12-04).
 - [x] Logo del anillo de tres tramos (PR #44, mergeado el 2026-12-04).
 - [x] Pantalla de carga al abrir (PR #46, mergeado el 2026-12-04).
+- [x] Número grande = lo que queda del mes (PR #48, mergeado el 2026-12-07).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
