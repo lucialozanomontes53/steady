@@ -61,13 +61,19 @@ interface ExpenseDraft {
       gap: 8px;
     }
     .repeat .every {
-      flex: 0 0 64px;
+      flex: 0 0 44px;
+      padding-inline: 4px;
       min-width: 0;
       text-align: center;
     }
     .repeat .select {
       flex: 1;
       min-width: 0;
+      padding-left: 8px;
+      padding-right: 4px;
+    }
+    .repeat-hint {
+      margin: 10px 0 12px;
     }
     .optional {
       opacity: 0.7;

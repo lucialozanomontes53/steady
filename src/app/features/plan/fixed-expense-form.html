@@ -132,6 +132,16 @@
       </select>
     </label>
   </div>
+  @if (expenseForm.periodicity().value() === 'custom') {
+    @if (expenseForm.end().invalid()) {
+      <p class="small negative repeat-hint">El final no puede ser antes del inicio.</p>
+    } @else if (expenseForm.every().valid() && expenseForm.start().value()) {
+      <p class="muted small repeat-hint">
+        {{ repeatLabel(expenseForm.every().value(), expenseForm.unit().value()) }} desde el
+        {{ expenseForm.start().value() | dmy }}{{ expenseForm.end().value() ? ' hasta el ' + (expenseForm.end().value() | dmy) : '' }}.
+      </p>
+    }
+  }
   <fieldset class="colors field" role="radiogroup" aria-label="Color">
     <legend>Color</legend>
     @for (c of colors; track c) {
@@ -149,16 +159,7 @@
       </button>
     }
   </fieldset>
-  @if (expenseForm.periodicity().value() === 'custom') {
-    @if (expenseForm.end().invalid()) {
-      <p class="small negative hint">El final no puede ser antes del inicio.</p>
-    } @else if (expenseForm.every().valid() && expenseForm.start().value()) {
-      <p class="muted small hint">
-        {{ repeatLabel(expenseForm.every().value(), expenseForm.unit().value()) }} desde el
-        {{ expenseForm.start().value() | dmy }}{{ expenseForm.end().value() ? ' hasta el ' + (expenseForm.end().value() | dmy) : '' }}.
-      </p>
-    }
-  } @else if (expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
+  @if (expenseForm.periodicity().value() !== 'custom' && expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
     <p class="muted small hint">En los meses más cortos se cobrará el último día.</p>
   }
   @if (expense()) {
