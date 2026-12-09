@@ -4,6 +4,8 @@ import {
   LeisureExpense,
   SPEND_CATEGORIES,
   EXPENSE_COLORS,
+  FixedExpense,
+  REPEAT_UNITS,
   SCHEMA_VERSION,
   SteadyData,
 } from '../models/finance.models';
@@ -42,6 +44,30 @@ function normalizeSpends(list: unknown): LeisureExpense[] {
     : [];
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Repetición personalizada de un gasto fijo. Los gastos guardados antes de existir no
+ * la traen (`null`); si una personalizada llega rota, pasa a mensual para no perderla.
+ */
+function normalizeRepeat(e: FixedExpense): Pick<FixedExpense, 'periodicity' | 'repeat'> {
+  const r = e.repeat;
+  const valid =
+    !!r &&
+    Number.isInteger(r.every) &&
+    r.every >= 1 &&
+    REPEAT_UNITS.includes(r.unit) &&
+    typeof r.start === 'string' &&
+    ISO_DATE.test(r.start) &&
+    (r.end == null || (typeof r.end === 'string' && ISO_DATE.test(r.end)));
+  if (e.periodicity === 'custom') {
+    return valid
+      ? { periodicity: 'custom', repeat: { ...r!, end: r!.end ?? null } }
+      : { periodicity: 'monthly', repeat: null };
+  }
+  return { periodicity: e.periodicity, repeat: null };
+}
+
 function validDay(day: unknown): number | null {
   return typeof day === 'number' && Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
 }
@@ -76,6 +102,7 @@ export function normalizeData(raw: unknown, today: string): SteadyData | null {
       ? data.fixedExpenses.map((e) => ({
           ...e,
           color: EXPENSE_COLORS.includes(e.color) ? e.color : DEFAULT_EXPENSE_COLOR,
+          ...normalizeRepeat(e),
         }))
       : [],
     history: Array.isArray(data.history)

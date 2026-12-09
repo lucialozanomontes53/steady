@@ -36,6 +36,7 @@ describe('FinanceStore', () => {
   const base = {
     periodicity: 'monthly',
     anchorMonth: 1,
+    repeat: null,
     active: true,
     reminderDays: null,
     color: 'sand',
@@ -51,6 +52,7 @@ describe('FinanceStore', () => {
       chargeDay: 10,
       periodicity: 'yearly',
       anchorMonth: 3,
+      repeat: null,
     });
     store.setSavings({ mode: 'percent', percent: 10 });
     store.addLeisure('Cine', 1500);

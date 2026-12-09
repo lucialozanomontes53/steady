@@ -67,6 +67,42 @@ describe('normalizeData', () => {
       '2026-11-30',
     );
     expect(data?.fixedExpenses[0].color).toBe('sand');
+    expect(data?.fixedExpenses[0].repeat).toBeNull();
+  });
+
+  it('conserva las repeticiones personalizadas y pasa a mensual las que llegan rotas', () => {
+    const e = {
+      id: 'a',
+      name: 'Pelu',
+      amountCents: 1500,
+      chargeDay: 2,
+      anchorMonth: 12,
+      active: true,
+      reminderDays: null,
+      color: 'pink',
+    };
+    const data = normalizeData(
+      {
+        ...createDefaultData('2026-11-30'),
+        fixedExpenses: [
+          {
+            ...e,
+            periodicity: 'custom',
+            repeat: { every: 3, unit: 'week', start: '2026-12-02' },
+          },
+          { ...e, id: 'b', periodicity: 'custom', repeat: { every: 0, unit: 'week' } },
+        ],
+      },
+      '2026-11-30',
+    );
+    expect(data?.fixedExpenses[0].repeat).toEqual({
+      every: 3,
+      unit: 'week',
+      start: '2026-12-02',
+      end: null,
+    });
+    expect(data?.fixedExpenses[1].periodicity).toBe('monthly');
+    expect(data?.fixedExpenses[1].repeat).toBeNull();
   });
 
   it('los gastos del mes guardados sin categoría pasan a ser de ocio', () => {

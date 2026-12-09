@@ -1,4 +1,4 @@
-import { Charge, FixedExpense, IsoDate, MonthKey } from '../models/finance.models';
+import { Charge, FixedExpense, IsoDate, MonthKey, Recurrence } from '../models/finance.models';
 
 /**
  * Utilidades de fechas puras (sin estado), fáciles de testear.
@@ -66,7 +66,7 @@ export function diffDays(a: IsoDate, b: IsoDate): number {
   return Math.round(ms / 86_400_000);
 }
 
-/** ¿Este gasto se cobra en el mes indicado según su periodicidad? */
+/** ¿Este gasto se cobra en el mes indicado según su periodicidad? (no aplica a las personalizadas) */
 export function isChargeMonth(expense: FixedExpense, month: number): boolean {
   switch (expense.periodicity) {
     case 'monthly':
@@ -75,19 +75,73 @@ export function isChargeMonth(expense: FixedExpense, month: number): boolean {
       return (((month - expense.anchorMonth) % 3) + 3) % 3 === 0;
     case 'yearly':
       return month === expense.anchorMonth;
+    case 'custom':
+      return false;
   }
 }
 
 /** Fecha del cargo en un mes concreto (ajustando día 29-31 al último día del mes) o `null`. */
 export function chargeDateIn(expense: FixedExpense, year: number, month: number): IsoDate | null {
+  if (expense.periodicity === 'custom') return chargeDatesIn(expense, year, month)[0] ?? null;
   if (!isChargeMonth(expense, month)) return null;
   const day = Math.min(expense.chargeDay, daysInMonth(year, month));
   return makeIsoDate(year, month, day);
 }
 
-/** Próximo cargo en o después de `from`. Busca hasta 12 meses adelante (cubre los anuales). */
+/**
+ * Todas las fechas de cargo de un gasto en un mes. Los mensuales, trimestrales y anuales
+ * tienen como mucho una; una repetición personalizada (cada 3 semanas…) puede tener varias.
+ */
+export function chargeDatesIn(expense: FixedExpense, year: number, month: number): IsoDate[] {
+  const r = expense.repeat;
+  if (expense.periodicity !== 'custom' || !r) {
+    const date = chargeDateIn(expense, year, month);
+    return date ? [date] : [];
+  }
+  const first = makeIsoDate(year, month, 1);
+  const last = makeIsoDate(year, month, daysInMonth(year, month));
+  return recurrenceDates(r, first, last);
+}
+
+/** Fechas de una repetición personalizada entre dos fechas (incluidas), en orden. */
+export function recurrenceDates(r: Recurrence, first: IsoDate, last: IsoDate): IsoDate[] {
+  const until = r.end && r.end < last ? r.end : last;
+  const from = r.start > first ? r.start : first;
+  if (from > until || r.every < 1) return [];
+  const dates: IsoDate[] = [];
+  if (r.unit === 'day' || r.unit === 'week') {
+    const step = r.every * (r.unit === 'week' ? 7 : 1);
+    // Primera repetición en o después de `from`.
+    let k = Math.ceil(diffDays(r.start, from) / step);
+    for (let date = addDays(r.start, k * step); date <= until; date = addDays(r.start, ++k * step)) {
+      dates.push(date);
+    }
+    return dates;
+  }
+  const step = r.every * (r.unit === 'year' ? 12 : 1);
+  const s = parseIsoDate(r.start);
+  const f = parseIsoDate(from);
+  let k = Math.max(0, Math.ceil(((f.year - s.year) * 12 + (f.month - s.month)) / step) - 1);
+  for (;; k++) {
+    const m = addMonths(s.year, s.month, k * step);
+    const date = makeIsoDate(m.year, m.month, Math.min(s.day, daysInMonth(m.year, m.month)));
+    if (date > until) break;
+    if (date >= from) dates.push(date);
+  }
+  return dates;
+}
+
+/** Próximo cargo en o después de `from` (o `null` si ya no hay más). */
 export function nextChargeDate(expense: FixedExpense, from: IsoDate): IsoDate | null {
+  const r = expense.repeat;
+  if (expense.periodicity === 'custom' && r) {
+    // Una repetición cabe siempre en `every` unidades (un año como mucho por unidad).
+    const horizon = r.every * (r.unit === 'day' ? 1 : r.unit === 'week' ? 7 : r.unit === 'month' ? 31 : 366);
+    const start = r.start > from ? r.start : from;
+    return recurrenceDates(r, from, addDays(start, horizon))[0] ?? null;
+  }
   const { year, month } = parseIsoDate(from);
+  // Busca hasta 12 meses adelante (cubre los anuales).
   for (let i = 0; i <= 12; i++) {
     const m = addMonths(year, month, i);
     const date = chargeDateIn(expense, m.year, m.month);
@@ -104,10 +158,7 @@ export function chargesInMonth(
 ): Charge[] {
   return expenses
     .filter((e) => e.active)
-    .flatMap((expense) => {
-      const date = chargeDateIn(expense, year, month);
-      return date ? [{ expense, date }] : [];
-    })
+    .flatMap((expense) => chargeDatesIn(expense, year, month).map((date) => ({ expense, date })))
     .sort((a, b) => a.date.localeCompare(b.date) || a.expense.name.localeCompare(b.expense.name));
 }
 

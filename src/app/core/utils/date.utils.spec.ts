@@ -3,6 +3,7 @@ import {
   addDays,
   addMonths,
   chargeDateIn,
+  chargeDatesIn,
   chargesInMonth,
   chargesInRange,
   countdownLabel,
@@ -19,6 +20,7 @@ const expense = (over: Partial<FixedExpense> = {}): FixedExpense => ({
   chargeDay: 5,
   periodicity: 'monthly',
   anchorMonth: 1,
+  repeat: null,
   active: true,
   reminderDays: null,
   color: 'sand',
@@ -112,6 +114,7 @@ describe('periodos de cobro', () => {
       chargeDay: 1,
       periodicity: 'monthly',
       anchorMonth: 1,
+      repeat: null,
       active: true,
       reminderDays: null,
       color: 'sand',
@@ -120,4 +123,60 @@ describe('periodos de cobro', () => {
       '2026-12-01',
     ]);
   });
+
+  describe('repetición personalizada', () => {
+    const custom = (repeat: Partial<NonNullable<FixedExpense['repeat']>>) =>
+      expense({
+        periodicity: 'custom',
+        repeat: { every: 3, unit: 'week', start: '2026-12-02', end: null, ...repeat },
+      });
+
+    it('cada 3 semanas: varias fechas en un mes y ninguna antes del inicio', () => {
+      const pelu = custom({});
+      expect(chargeDatesIn(pelu, 2026, 11)).toEqual([]);
+      expect(chargeDatesIn(pelu, 2026, 12)).toEqual(['2026-12-02', '2026-12-23']);
+      expect(chargeDatesIn(pelu, 2027, 1)).toEqual(['2027-01-13']);
+      expect(chargeDatesIn(custom({ every: 1 }), 2026, 12)).toEqual([
+        '2026-12-02',
+        '2026-12-09',
+        '2026-12-16',
+        '2026-12-23',
+        '2026-12-30',
+      ]);
+    });
+
+    it('respeta la fecha de fin (incluida)', () => {
+      const e = custom({ unit: 'day', every: 10, start: '2026-12-01', end: '2026-12-21' });
+      expect(chargeDatesIn(e, 2026, 12)).toEqual(['2026-12-01', '2026-12-11', '2026-12-21']);
+      expect(chargeDatesIn(e, 2027, 1)).toEqual([]);
+      expect(nextChargeDate(e, '2026-12-22')).toBeNull();
+    });
+
+    it('cada N meses repite el día de inicio y lo ajusta en meses cortos', () => {
+      const e = custom({ unit: 'month', every: 2, start: '2026-08-31' });
+      expect(chargeDatesIn(e, 2026, 9)).toEqual([]);
+      expect(chargeDatesIn(e, 2026, 10)).toEqual(['2026-10-31']);
+      expect(chargeDatesIn(e, 2027, 2)).toEqual(['2027-02-28']);
+      const y = custom({ unit: 'year', every: 2, start: '2025-03-10' });
+      expect(chargeDatesIn(y, 2026, 3)).toEqual([]);
+      expect(chargeDatesIn(y, 2027, 3)).toEqual(['2027-03-10']);
+    });
+
+    it('próximo cargo: el inicio si aún no ha llegado, si no la siguiente repetición', () => {
+      const pelu = custom({});
+      expect(nextChargeDate(pelu, '2026-11-20')).toBe('2026-12-02');
+      expect(nextChargeDate(pelu, '2026-12-03')).toBe('2026-12-23');
+      expect(nextChargeDate(pelu, '2026-12-23')).toBe('2026-12-23');
+      expect(nextChargeDate(custom({ unit: 'year', every: 3 }), '2027-01-01')).toBe('2029-12-02');
+    });
+
+    it('entra en un periodo de cobro a cobro tantas veces como caiga', () => {
+      const pelu = custom({ every: 2, start: '2026-11-25' });
+      expect(chargesInRange([pelu], '2026-11-28', '2026-12-27').map((c) => c.date)).toEqual([
+        '2026-12-09',
+        '2026-12-23',
+      ]);
+    });
+  });
 });
+
