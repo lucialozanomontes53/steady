@@ -34,6 +34,8 @@ interface DayEntry {
   expected: boolean;
   /** Solo en los gastos puntuales. */
   category: SpendCategory | null;
+  /** Día en que alguien te tiene que devolver dinero (Me deben). */
+  debt: boolean;
 }
 
 interface DayCell {
@@ -98,6 +100,7 @@ export class Calendar {
           income: true,
           expected,
           category: null,
+          debt: false,
         },
       });
     };
@@ -127,6 +130,12 @@ export class Calendar {
     return entries;
   });
 
+  /** Deudas pendientes cuya fecha límite cae en el mes visible. */
+  protected readonly debtsDue = computed(() => {
+    const key = this.viewKey();
+    return this.store.receivablesPending().filter((r) => r.dueDate?.startsWith(key));
+  });
+
   protected readonly categoryLabels = CATEGORY_LABELS;
 
   /** Huecos antes del día 1 (semana empieza en lunes). */
@@ -154,6 +163,7 @@ export class Calendar {
         income: false,
         expected: false,
         category: null,
+        debt: false,
       });
     }
     for (const l of [...this.spends()].reverse()) {
@@ -166,6 +176,22 @@ export class Calendar {
         income: false,
         expected: false,
         category: l.category,
+        debt: false,
+      });
+    }
+    // Lo que te tienen que devolver: el día de la fecha límite, como ingreso previsto.
+    for (const r of this.debtsDue()) {
+      if (!r.dueDate) continue;
+      push(r.dueDate, {
+        id: `debt@${r.id}`,
+        name: r.person,
+        amountCents: r.pendingCents,
+        color: 'green',
+        paid: false,
+        income: true,
+        expected: true,
+        category: null,
+        debt: true,
       });
     }
     return Array.from({ length: daysInMonth(year, month) }, (_, i) => {
@@ -216,9 +242,9 @@ export class Calendar {
     return d.entries
       .map(
         (e) =>
-          (e.income ? 'Ingreso ' : '') +
+          (e.debt ? 'Te debe ' : e.income ? 'Ingreso ' : '') +
           e.name +
-          (e.paid ? ' (pagado)' : e.expected ? ' (previsto)' : ''),
+          (e.paid ? ' (pagado)' : e.expected && !e.debt ? ' (previsto)' : ''),
       )
       .join(', ');
   }

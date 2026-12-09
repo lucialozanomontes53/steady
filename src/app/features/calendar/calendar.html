@@ -88,7 +88,9 @@
                   ></span>
                   {{ e.name }}
                 </span>
-                @if (e.income) {
+                @if (e.debt) {
+                  <span class="badge">Te debe</span>
+                } @else if (e.income) {
                   <span class="badge" [class.soon]="!e.expected">{{
                     e.expected ? 'Previsto' : 'Ingreso'
                   }}</span>
