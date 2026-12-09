@@ -51,7 +51,7 @@ interface ReceivableDraft {
           />
         </label>
         <label class="field">
-          Fecha
+          Prestado el
           <span class="input date-field">
             @if (draftForm.date().value(); as d) {
               <span>{{ d | dmy }}</span>
@@ -71,11 +71,11 @@ interface ReceivableDraft {
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M3 10h18M8 3v4M16 3v4" />
             </svg>
-            <input type="date" aria-label="Fecha" [formField]="draftForm.date" />
+            <input type="date" aria-label="Prestado el" [formField]="draftForm.date" />
           </span>
         </label>
         <label class="field">
-          Fecha límite <span class="optional">(opcional)</span>
+          Te lo devuelve el <span class="optional">(opcional)</span>
           <span class="input date-field" [class.invalid]="draftForm.dueDate().invalid()">
             @if (draftForm.dueDate().value(); as d) {
               <span>{{ d | dmy }}</span>
@@ -95,12 +95,12 @@ interface ReceivableDraft {
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M3 10h18M8 3v4M16 3v4" />
             </svg>
-            <input type="date" aria-label="Fecha límite" [formField]="draftForm.dueDate" />
+            <input type="date" aria-label="Te lo devuelve el" [formField]="draftForm.dueDate" />
           </span>
         </label>
       </div>
       @if (draftForm.dueDate().invalid()) {
-        <p class="small negative hint">La fecha límite no puede ser anterior a la del préstamo.</p>
+        <p class="small negative hint">El día de devolución no puede ser anterior al del préstamo.</p>
       }
       <div class="form-actions">
         <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancelar</button>
