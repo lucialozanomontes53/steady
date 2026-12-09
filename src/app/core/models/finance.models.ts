@@ -15,7 +15,24 @@ export type IsoDate = string;
 /** Mes en formato `YYYY-MM`. */
 export type MonthKey = string;
 
-export type Periodicity = 'monthly' | 'quarterly' | 'yearly';
+export type Periodicity = 'monthly' | 'quarterly' | 'yearly' | 'custom';
+
+/** Unidad de una repetición personalizada («cada 3 semanas»). */
+export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
+
+export const REPEAT_UNITS: readonly RepeatUnit[] = ['day', 'week', 'month', 'year'];
+
+/**
+ * Repetición personalizada, como los eventos recurrentes de un calendario: cada
+ * `every` unidades a partir de `start` y, si hay `end`, hasta esa fecha (incluida).
+ * En meses y años se repite el día de `start` (29-31 se ajusta a meses cortos).
+ */
+export interface Recurrence {
+  every: number;
+  unit: RepeatUnit;
+  start: IsoDate;
+  end: IsoDate | null;
+}
 
 /** Días de antelación con los que avisar de un cargo. 0 = el mismo día. */
 export type ReminderOffset = 0 | 1 | 3 | 7;
@@ -52,6 +69,8 @@ export interface FixedExpense {
    * `anchorMonth = 2` se cobra en feb, may, ago y nov. Se ignora en los mensuales.
    */
   anchorMonth: number;
+  /** Solo con `periodicity: 'custom'`; en el resto, `null`. */
+  repeat: Recurrence | null;
   active: boolean;
   /** `null` = usar el aviso por defecto de los ajustes. */
   reminderDays: ReminderOffset | null;

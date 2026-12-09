@@ -20,6 +20,7 @@
               <app-fixed-expense-form
                 class="grow"
                 [expense]="e"
+                [today]="store.today()"
                 (saved)="onSaved(e.id, $event)"
                 (cancelled)="editing.set(null)"
               />
@@ -37,7 +38,7 @@
                     {{ e.name }}
                   </span>
                   <span class="muted small block">
-                    {{ scheduleLabel(e) }}{{ e.active ? '' : ' · Pausado' }}
+                    {{ scheduleLabel(e, store.today()) }}{{ e.active ? '' : ' · Pausado' }}
                   </span>
                 </span>
                 <span class="amount">{{ e.amountCents | money }}</span>
@@ -56,6 +57,7 @@
       <app-fixed-expense-form
         class="new-form"
         [defaultMonth]="currentMonth()"
+        [today]="store.today()"
         (saved)="onSaved(null, $event)"
         (cancelled)="editing.set(null)"
       />

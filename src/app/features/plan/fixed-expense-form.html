@@ -14,15 +14,17 @@
         [formField]="expenseForm.amount"
       />
     </label>
-    <label class="field">
-      Día de cobro
-      <input
-        class="input"
-        type="number"
-        [class.invalid]="expenseForm.chargeDay().invalid()"
-        [formField]="expenseForm.chargeDay"
-      />
-    </label>
+    @if (expenseForm.periodicity().value() !== 'custom') {
+      <label class="field">
+        Día de cobro
+        <input
+          class="input"
+          type="number"
+          [class.invalid]="expenseForm.chargeDay().invalid()"
+          [formField]="expenseForm.chargeDay"
+        />
+      </label>
+    }
     <label class="field">
       Periodicidad
       <select class="select" [formField]="expenseForm.periodicity">
@@ -31,7 +33,86 @@
         }
       </select>
     </label>
-    @if (expenseForm.periodicity().value() !== 'monthly') {
+    @if (expenseForm.periodicity().value() === 'custom') {
+      <!-- Como los eventos que se repiten en un calendario: cada N días, semanas, meses o años. -->
+      <div class="field">
+        <span id="every-label">Repetir cada</span>
+        <span class="repeat" role="group" aria-labelledby="every-label">
+          <input
+            class="input every"
+            type="number"
+            inputmode="numeric"
+            aria-label="Cada cuántos"
+            [class.invalid]="expenseForm.every().invalid()"
+            [formField]="expenseForm.every"
+          />
+          <select class="select" aria-label="Unidad" [formField]="expenseForm.unit">
+            @for (u of units; track u) {
+              <option [value]="u">{{ unitLabel(u, expenseForm.every().value()) }}</option>
+            }
+          </select>
+        </span>
+      </div>
+      <label class="field">
+        Empieza
+        <span class="input date-field" [class.invalid]="expenseForm.start().invalid()">
+          @if (expenseForm.start().value(); as d) {
+            <span>{{ d | dmy }}</span>
+          } @else {
+            <span class="placeholder">dd/mm/aaaa</span>
+          }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+          <input type="date" aria-label="Empieza" [formField]="expenseForm.start" />
+        </span>
+      </label>
+      <div class="field end-field">
+        <label for="repeat-end">Termina <span class="optional">(opcional)</span></label>
+        <span class="input date-field" [class.invalid]="expenseForm.end().invalid()">
+          @if (expenseForm.end().value(); as d) {
+            <span>{{ d | dmy }}</span>
+          } @else {
+            <span class="placeholder">Nunca</span>
+          }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+          <input id="repeat-end" type="date" [formField]="expenseForm.end" />
+        </span>
+        @if (expenseForm.end().value()) {
+          <button
+            type="button"
+            class="clear"
+            aria-label="Sin fecha de fin"
+            title="Sin fecha de fin"
+            (click)="expenseForm.end().value.set('')"
+          >
+            ×
+          </button>
+        }
+      </div>
+    } @else if (expenseForm.periodicity().value() !== 'monthly') {
       <label class="field">
         {{ expenseForm.periodicity().value() === 'yearly' ? 'Mes del cargo' : 'Primer mes' }}
         <select class="select" [formField]="expenseForm.anchorMonth">
@@ -68,7 +149,16 @@
       </button>
     }
   </fieldset>
-  @if (expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
+  @if (expenseForm.periodicity().value() === 'custom') {
+    @if (expenseForm.end().invalid()) {
+      <p class="small negative hint">El final no puede ser antes del inicio.</p>
+    } @else if (expenseForm.every().valid() && expenseForm.start().value()) {
+      <p class="muted small hint">
+        {{ repeatLabel(expenseForm.every().value(), expenseForm.unit().value()) }} desde el
+        {{ expenseForm.start().value() | dmy }}{{ expenseForm.end().value() ? ' hasta el ' + (expenseForm.end().value() | dmy) : '' }}.
+      </p>
+    }
+  } @else if (expenseForm.chargeDay().value() > 28 && expenseForm.chargeDay().valid()) {
     <p class="muted small hint">En los meses más cortos se cobrará el último día.</p>
   }
   @if (expense()) {

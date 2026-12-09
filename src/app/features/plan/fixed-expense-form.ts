@@ -7,12 +7,21 @@ import {
   FixedExpense,
   Periodicity,
   REMINDER_OFFSETS,
+  REPEAT_UNITS,
   ReminderOffset,
+  RepeatUnit,
 } from '../../core/models/finance.models';
 import { NewFixedExpense } from '../../core/state/finance.store';
-import { monthName } from '../../core/utils/date.utils';
+import { monthName, parseIsoDate } from '../../core/utils/date.utils';
+import { DmyPipe } from '../../shared/pipes/dates.pipe';
 import { centsToInput, parseEuroInput } from '../../core/utils/money';
-import { COLOR_LABELS, PERIODICITY_LABEL, reminderLabel } from '../../shared/ui/labels';
+import {
+  COLOR_LABELS,
+  PERIODICITY_LABEL,
+  reminderLabel,
+  repeatLabel,
+  unitLabel,
+} from '../../shared/ui/labels';
 
 interface ExpenseDraft {
   name: string;
@@ -20,6 +29,11 @@ interface ExpenseDraft {
   chargeDay: number;
   periodicity: Periodicity;
   anchorMonth: string;
+  /** Repetición personalizada («cada 3 semanas desde…»). */
+  every: number;
+  unit: RepeatUnit;
+  start: string;
+  end: string;
   reminder: string;
   color: ExpenseColor;
 }
@@ -27,7 +41,7 @@ interface ExpenseDraft {
 /** Formulario de alta/edición de un gasto fijo (Signal Forms). */
 @Component({
   selector: 'app-fixed-expense-form',
-  imports: [FormField],
+  imports: [DmyPipe, FormField],
   templateUrl: './fixed-expense-form.html',
   styles: `
     .active-row {
@@ -41,6 +55,42 @@ interface ExpenseDraft {
     }
     .block {
       display: block;
+    }
+    .repeat {
+      display: flex;
+      gap: 8px;
+    }
+    .repeat .every {
+      flex: 0 0 64px;
+      min-width: 0;
+      text-align: center;
+    }
+    .repeat .select {
+      flex: 1;
+      min-width: 0;
+    }
+    .optional {
+      opacity: 0.7;
+    }
+    .end-field {
+      position: relative;
+    }
+    .clear {
+      position: absolute;
+      right: 34px;
+      bottom: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 42px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
     }
     .colors {
       display: flex;
@@ -102,6 +152,11 @@ export class FixedExpenseForm {
     value: String(i + 1),
     label: monthName(i + 1),
   }));
+  protected readonly units = REPEAT_UNITS;
+  protected readonly unitLabel = unitLabel;
+  protected readonly repeatLabel = repeatLabel;
+  /** Hoy, para proponer la fecha de inicio de una repetición nueva. */
+  readonly today = input('');
   protected readonly reminders = REMINDER_OFFSETS.map((d) => ({
     value: String(d),
     label: reminderLabel(d),
@@ -114,6 +169,23 @@ export class FixedExpenseForm {
     required(path.chargeDay);
     min(path.chargeDay, 1);
     max(path.chargeDay, 31);
+    // La repetición personalizada solo se valida si está elegida.
+    validate(path.every, ({ value, valueOf }) =>
+      valueOf(path.periodicity) === 'custom' && !(Number.isInteger(value()) && value() >= 1)
+        ? { kind: 'every', message: 'Pon un número' }
+        : null,
+    );
+    validate(path.start, ({ value, valueOf }) =>
+      valueOf(path.periodicity) === 'custom' && !value()
+        ? { kind: 'start', message: '¿Cuándo empieza?' }
+        : null,
+    );
+    validate(path.end, ({ value, valueOf }) => {
+      const end = value();
+      return valueOf(path.periodicity) === 'custom' && end && end < valueOf(path.start)
+        ? { kind: 'end', message: 'Antes del inicio' }
+        : null;
+    });
     validate(path.amount, ({ value }) => {
       const cents = parseEuroInput(value());
       return cents && cents > 0 ? null : { kind: 'amount', message: 'Importe no válido' };
@@ -129,12 +201,17 @@ export class FixedExpenseForm {
     event.preventDefault();
     await submit(this.expenseForm, async () => {
       const d = this.model();
+      const custom = d.periodicity === 'custom';
       this.saved.emit({
         name: d.name.trim(),
         amountCents: parseEuroInput(d.amount) ?? 0,
-        chargeDay: Math.round(d.chargeDay),
+        // En las personalizadas el día sale de la fecha de inicio.
+        chargeDay: custom ? parseIsoDate(d.start).day : Math.round(d.chargeDay),
         periodicity: d.periodicity,
-        anchorMonth: Number(d.anchorMonth),
+        anchorMonth: custom ? parseIsoDate(d.start).month : Number(d.anchorMonth),
+        repeat: custom
+          ? { every: d.every, unit: d.unit, start: d.start, end: d.end || null }
+          : null,
         active: this.active(),
         reminderDays: d.reminder === 'default' ? null : (Number(d.reminder) as ReminderOffset),
         color: d.color,
@@ -150,6 +227,10 @@ export class FixedExpenseForm {
       chargeDay: e?.chargeDay ?? 1,
       periodicity: e?.periodicity ?? 'monthly',
       anchorMonth: String(e?.anchorMonth ?? this.defaultMonth()),
+      every: e?.repeat?.every ?? 1,
+      unit: e?.repeat?.unit ?? 'week',
+      start: e?.repeat?.start ?? this.today(),
+      end: e?.repeat?.end ?? '',
       reminder: e?.reminderDays == null ? 'default' : String(e.reminderDays),
       color: e?.color ?? DEFAULT_EXPENSE_COLOR,
     };
