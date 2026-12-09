@@ -75,12 +75,12 @@ interface ReceivableDraft {
           </span>
         </label>
         <label class="field">
-          Te lo devuelve el <span class="optional">(opcional)</span>
+          Te lo devuelve el
           <span class="input date-field" [class.invalid]="draftForm.dueDate().invalid()">
             @if (draftForm.dueDate().value(); as d) {
               <span>{{ d | dmy }}</span>
             } @else {
-              <span class="placeholder">dd/mm/aaaa</span>
+              <span class="placeholder">Opcional</span>
             }
             <svg
               width="16"
@@ -111,9 +111,6 @@ interface ReceivableDraft {
     </form>
   `,
   styles: `
-    .optional {
-      opacity: 0.7;
-    }
     .hint {
       margin-top: 8px;
     }
