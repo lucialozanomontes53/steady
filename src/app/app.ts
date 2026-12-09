@@ -52,7 +52,8 @@ export class App {
 
   /**
    * Menú «Más» abierto. Se cierra al elegir, al navegar, al tocar fuera
-   * (también otra pestaña de la barra o la cabecera) o con Escape.
+   * (también otra pestaña de la barra o la cabecera), al intentar desplazar la
+   * página o con Escape. Mientras está abierto, la página de detrás no se mueve.
    */
   protected readonly moreOpen = signal(false);
   /** «Más» se marca como activo si estás en una de sus secciones. */
@@ -96,12 +97,38 @@ export class App {
       untracked(() => this.moreOpen.set(false));
     });
 
+    // Con «Más» abierto la página no se desplaza: un gesto de desplazamiento fuera
+    // del menú lo cierra (sin mover nada) y dentro del menú no hace nada. Hace falta
+    // `passive: false` para poder cancelar el gesto (Safari ignora `overflow: hidden`).
+    const doc = inject(DOCUMENT);
+    effect((onCleanup) => {
+      if (!this.moreOpen()) return;
+      const root = doc.documentElement;
+      root.classList.add('scroll-locked');
+      const onScrollGesture = (event: Event) => {
+        if (event.cancelable) event.preventDefault();
+        const target = event.target as Element | null;
+        if (!target?.closest('.more-menu')) this.moreOpen.set(false);
+      };
+      const options = { passive: false, capture: true } as const;
+      doc.addEventListener('touchmove', onScrollGesture, options);
+      doc.addEventListener('wheel', onScrollGesture, options);
+      // Teclado u otros medios: si aun así la página se desplaza, se cierra.
+      const close = () => this.moreOpen.set(false);
+      doc.addEventListener('scroll', close, { passive: true });
+      onCleanup(() => {
+        doc.removeEventListener('scroll', close);
+        root.classList.remove('scroll-locked');
+        doc.removeEventListener('touchmove', onScrollGesture, options);
+        doc.removeEventListener('wheel', onScrollGesture, options);
+      });
+    });
+
     // Arranca el vigilante de recordatorios nativos.
     inject(NotificationService);
 
     // La app ya tiene sesión y datos (los carga el inicializador): fuera la pantalla de carga.
-    const document = inject(DOCUMENT);
-    afterNextRender(() => hideSplash(document));
+    afterNextRender(() => hideSplash(doc));
   }
 }
 
