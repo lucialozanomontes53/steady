@@ -83,6 +83,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Con el menú «Más» abierto la página de detrás no se desplaza. */
+html.scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Sin barras de scroll visibles (pedido por Lu): se sigue desplazando con el dedo,
    la rueda, el trackpad y el teclado; solo se oculta la barra. */
 * {
