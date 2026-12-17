@@ -53,6 +53,7 @@ con cuenta atrás y recordatorios.
 | #44 | 2026-12-04 | **Logo nuevo**: anillo partido en tres tramos (gastos fijos, ahorro y ocio) sobre el mismo degradado azul, en lugar de la línea del pulso. |
 | #46 | 2026-12-04 | **Pantalla de carga** al abrir: logo con el anillo girando y «Steady» debajo, hasta que la sesión y los datos están listos. |
 | #48 | 2026-12-07 | El número grande del Resumen es **lo que queda del mes** («Queda · mes»): baja con cada gasto y cada cargo pagado; debajo «de X (+Y extra) · Z gastado». |
+| #52 | 2026-12-17 | **Pantalla completa en iPhone**: `manifest.webmanifest` (`display: standalone`) y meta de app web de Apple; al añadirla a la pantalla de inicio se abre sin barras de Safari. |
 
 ## Comandos
 
@@ -166,6 +167,7 @@ Rutas (lazy): `/entrar` (sin sesión), `/privacidad` y `/condiciones` (públicas
 - **Colores**: clases globales `.c-<color>` que fijan `--c` (con variante oscura) en `styles.css`.
 - **Móvil**: 8px de margen lateral y tarjetas con 16px de relleno.
 - **Pantalla de carga** (pedida por Lu): vive en `src/index.html` (HTML y CSS en línea, sale antes de que cargue Angular) con el logo, el anillo girando despacio y «Steady» en gris. Un script en el `<head>` aplica `steady.theme` antes de pintar (fondo claro u oscuro correcto). `App` la desvanece con `afterNextRender` (el inicializador ya cargó sesión y datos). Sin animación con «Reducir movimiento». Lu prefiere esperar con la pantalla de carga antes que abrir con datos guardados y que cambien de golpe: no hacer caché local de los datos para arrancar antes. Lo que tarda son dos viajes a Supabase seguidos (sesión y datos).
+- **App web en iPhone** (PR #52): `public/manifest.webmanifest` con `display: standalone` + `apple-mobile-web-app-capable` y barra de estado `black-translucent` (la cabecera, opaca y fija, deja sitio con `env(safe-area-inset-top)`). Antes no había manifest y solo se abría a pantalla completa si el interruptor «Abrir como app web» de iOS 26 quedaba activado. Si se ve con barras de Safari: borrar el icono y volver a añadirla con ese interruptor activado.
 - Confirmaciones en línea (sin `confirm()` ni popups).
 - **Scroll**: sin barras visibles en toda la app (pedido por Lu): `scrollbar-width: none` y `::-webkit-scrollbar` en `styles.css`.
 - **Borrar**: siempre deslizando la fila a la izquierda (estilo iOS, pedido por Lu) con `<li appSwipeRow (swipeDelete)="…" [deleteLabel]="…">`; nada de X ni «Eliminar / No». Una fila abierta a la vez; tocar fuera la cierra sin pulsar nada; `swipeDisabled` mientras se edita. Con ratón se arrastra; con teclado, Tab hasta la papelera. Hueco de 16 px entre el contenido y la papelera (pedido por Lu). Las X de los banners de aviso se quedan (descartan, no borran).
@@ -196,6 +198,7 @@ Hecho:
 - [x] Logo del anillo de tres tramos (PR #44, mergeado el 2026-12-04).
 - [x] Pantalla de carga al abrir (PR #46, mergeado el 2026-12-04).
 - [x] Número grande = lo que queda del mes (PR #48, mergeado el 2026-12-07).
+- [x] Abrir a pantalla completa en iPhone (PR #52, mergeado el 2026-12-17).
 
 Siguiente (elegido por Lu):
 - [ ] Provisión de gastos anuales/trimestrales (apartar la parte mensual).
